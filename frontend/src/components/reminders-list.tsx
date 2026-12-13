@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { ReactNode, useState } from "react";
 import { faPen, faTrash } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import type { CatTask, MyReminder, User } from "@/lib/api";
@@ -15,6 +15,8 @@ export function RemindersList({
   isLoading,
   hasError,
   actionId,
+  editingId,
+  editForm,
   onEdit,
   onToggle,
   onDelete,
@@ -26,6 +28,8 @@ export function RemindersList({
   isLoading: boolean;
   hasError: boolean;
   actionId: string | null;
+  editingId: string | null;
+  editForm: ReactNode;
   onEdit: (task: CatTask) => void;
   onToggle: (task: CatTask) => void;
   onDelete: (task: CatTask) => void;
@@ -87,6 +91,7 @@ export function RemindersList({
       )}
       <ol className="mt-4 space-y-3">
         {visibleTasks.map((task) => {
+          if (task.id === editingId) return <li key={task.id}>{editForm}</li>;
           const cat = dashboard
             ? cats.find((item) => item.id === task.id)?.cat
             : undefined;

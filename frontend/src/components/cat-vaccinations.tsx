@@ -93,6 +93,16 @@ export function CatVaccinations({
             ? form.validFrom || addDays(form.date, 21)
             : null,
         nextDueDate: form.nextDueDate || null,
+        ...(form.nextDueDate
+          ? {
+              reminderDueAt: (() => {
+                const [year, month, day] = form
+                  .nextDueDate!.split("-")
+                  .map(Number);
+                return new Date(year, month - 1, day - 2, 9).toISOString();
+              })(),
+            }
+          : {}),
       };
       if (editingId) await catsApi.updateVaccination(editingId, payload);
       else await catsApi.createVaccination(catId, payload);

@@ -131,6 +131,7 @@ describe("CatTasks", () => {
       id: "location-1",
       name: "House",
       isTest: false,
+      isFavorite: false,
       status: "ACTIVE",
       createdAt: "",
       updatedAt: "",
@@ -232,10 +233,16 @@ describe("CatTasks", () => {
     fireEvent.click(
       await screen.findByRole("button", { name: "Edit reminder" }),
     );
+    expect(screen.getByLabelText("Comment").closest("li")).toBe(
+      screen.getByRole("listitem"),
+    );
+    expect(screen.queryByText("Existing")).not.toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Remove Receiver" }),
     ).toBeVisible();
     expect(getLocation).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.getByText("Existing")).toBeVisible();
   });
 
   it("shows completed reminders with an active checkbox and no strikethrough", async () => {
@@ -299,6 +306,7 @@ describe("CatTasks", () => {
       id: "old",
       name: "Old",
       isTest: false,
+      isFavorite: false,
       status: "ACTIVE",
       createdAt: "",
       updatedAt: "",

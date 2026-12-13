@@ -14,13 +14,14 @@ function location(
     parentId,
     owners: [],
     isTest: false,
+    isFavorite: false,
     status: "ACTIVE",
     createdAt: "",
     updatedAt: "",
   };
 }
 
-it("puts Shelter first and sorts root and sublocations alphabetically", () => {
+it("puts favorites first and sorts root and sublocations alphabetically", () => {
   const onSelect = vi.fn();
   render(
     <div role="listbox">
@@ -28,7 +29,7 @@ it("puts Shelter first and sorts root and sublocations alphabetically", () => {
         locations={[
           location("z", "Zulu"),
           location("child-z", "Zulu room", "a"),
-          location("s", "Shelter"),
+          { ...location("s", "Shelter"), isFavorite: true },
           location("a", "Alpha"),
           location("child-b", "Beta room", "a"),
         ]}

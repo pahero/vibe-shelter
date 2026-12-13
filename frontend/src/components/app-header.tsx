@@ -34,7 +34,7 @@ export function AppHeader({
           href="/"
           className="inline-flex w-fit text-2xl font-semibold tracking-[-0.02em] text-[#d05a2c] transition hover:text-[#b24a20]"
         >
-          Friends Of Larnaca Cats
+          Kattulo
         </Link>
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">

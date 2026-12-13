@@ -226,6 +226,7 @@ export class ListAllCatHistoryQuery {
           case "location_description_changed":
           case "location_owner_changed":
           case "location_status_changed":
+          case "location_favorite_changed":
           case "location_parent_changed":
           case "location_delete":
             return this.toLocationAuditEventDto(event, eventType);

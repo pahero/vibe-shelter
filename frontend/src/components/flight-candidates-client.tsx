@@ -100,14 +100,7 @@ export function FlightCandidatesClient({
     const query = search.trim().toLocaleLowerCase();
     if (!query) return filteredCandidates;
     return filteredCandidates.filter((candidate) =>
-      [
-        candidate.name,
-        candidate.currentLocationName ?? "",
-        candidate.microchipNumber ?? "",
-        candidate.sponsorName ?? "",
-        candidate.adopterName ?? "",
-        candidate.adopterAddress ?? "",
-      ].some((value) => value.toLocaleLowerCase().includes(query)),
+      candidate.name.toLocaleLowerCase().includes(query),
     );
   }, [
     assignedToFlightId,

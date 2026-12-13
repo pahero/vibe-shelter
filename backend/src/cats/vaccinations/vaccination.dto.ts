@@ -8,6 +8,7 @@ export type VaccinationPayload = {
   validFrom?: Date | null;
   nextDueDate?: Date | null;
   vaccineName: string;
+  reminderDueAt?: Date;
 };
 
 const TYPES = Object.values(VaccinationType);
@@ -34,6 +35,27 @@ function parseOptionalDate(
   if (value === undefined) return undefined;
   if (value === null || value === "") return null;
   return parseDate(value);
+}
+
+function parseReminderDueAt(
+  nextDueDate: Date | null | undefined,
+  value: string | undefined,
+): Date | undefined {
+  if (!nextDueDate) {
+    if (value)
+      throw new BadRequestException("reminderDueAt requires nextDueDate");
+    return undefined;
+  }
+  if (!value || !/(?:Z|[+-]\d{2}:\d{2})$/i.test(value))
+    throw new BadRequestException(
+      "reminderDueAt with a timezone offset is required",
+    );
+  const result = new Date(value);
+  if (!Number.isFinite(result.getTime()) || result >= nextDueDate)
+    throw new BadRequestException(
+      "reminderDueAt must be a valid time before nextDueDate",
+    );
+  return result;
 }
 
 function optionalText(
@@ -69,6 +91,10 @@ export class CreateVaccinationDto {
   @IsOptional()
   nextDueDate?: string | null;
 
+  @IsDateString()
+  @IsOptional()
+  reminderDueAt?: string;
+
   @IsString()
   @IsOptional()
   vaccineName?: string | null;
@@ -76,6 +102,8 @@ export class CreateVaccinationDto {
   toCommand(): VaccinationPayload {
     const type = parseType(this.type);
     const validFrom = parseOptionalDate(this.validFrom);
+    const nextDueDate = parseOptionalDate(this.nextDueDate);
+    const reminderDueAt = parseReminderDueAt(nextDueDate, this.reminderDueAt);
     if (type === VaccinationType.RABIES && !validFrom) {
       throw new BadRequestException(
         "validFrom is required for rabies vaccinations",
@@ -85,7 +113,8 @@ export class CreateVaccinationDto {
       type,
       date: parseDate(this.date),
       validFrom,
-      nextDueDate: parseOptionalDate(this.nextDueDate),
+      nextDueDate,
+      ...(reminderDueAt ? { reminderDueAt } : {}),
       vaccineName: this.vaccineName?.trim() || TYPE_LABELS[type],
     };
   }
@@ -108,6 +137,10 @@ export class UpdateVaccinationDto {
   @IsOptional()
   nextDueDate?: string | null;
 
+  @IsDateString()
+  @IsOptional()
+  reminderDueAt?: string;
+
   @IsString()
   @IsOptional()
   vaccineName?: string;
@@ -115,6 +148,8 @@ export class UpdateVaccinationDto {
   toCommand(): Partial<VaccinationPayload> {
     const type = this.type === undefined ? undefined : parseType(this.type);
     const validFrom = parseOptionalDate(this.validFrom);
+    const nextDueDate = parseOptionalDate(this.nextDueDate);
+    const reminderDueAt = parseReminderDueAt(nextDueDate, this.reminderDueAt);
     if (type === VaccinationType.RABIES && !validFrom) {
       throw new BadRequestException(
         "validFrom is required for rabies vaccinations",
@@ -124,9 +159,8 @@ export class UpdateVaccinationDto {
       ...(type !== undefined ? { type } : {}),
       ...(this.date !== undefined ? { date: parseDate(this.date) } : {}),
       ...(this.validFrom !== undefined ? { validFrom } : {}),
-      ...(this.nextDueDate !== undefined
-        ? { nextDueDate: parseOptionalDate(this.nextDueDate) }
-        : {}),
+      ...(this.nextDueDate !== undefined ? { nextDueDate } : {}),
+      ...(reminderDueAt ? { reminderDueAt } : {}),
       ...(this.vaccineName !== undefined
         ? { vaccineName: requiredText(this.vaccineName) }
         : {}),

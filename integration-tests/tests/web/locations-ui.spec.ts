@@ -50,9 +50,8 @@ test.describe("locations UI", () => {
     await authenticateAsTestUser(page);
     await page.goto("/");
 
-    await expect(
-      page.getByText("Friends of Larnaca Cats", { exact: true }),
-    ).toBeVisible();
+    await expect(page).toHaveTitle("Kattulo");
+    await expect(page.getByRole("img", { name: "Kattulo" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Add cat" })).toBeVisible();
     await expect(page.getByLabel("Search cats")).toBeVisible();
     await page.getByRole("button", { name: "Filters" }).click();

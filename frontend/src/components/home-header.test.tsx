@@ -43,6 +43,10 @@ describe("HomeHeader", () => {
 
   it("does not show My treatments to signed-out visitors", () => {
     render(<HomeHeader user={null} />);
+    expect(screen.getByRole("img", { name: "Kattulo" })).toHaveAttribute(
+      "src",
+      "/kattulo.svg",
+    );
     fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
     expect(
       screen.queryByRole("menuitem", { name: "My treatments" }),

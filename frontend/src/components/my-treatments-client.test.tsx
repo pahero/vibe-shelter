@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { catsApi, type CatTreatment } from "@/lib/api";
 import { MyTreatmentsClient } from "./my-treatments-client";
+import { MedicationTable } from "./cat-treatments";
 
 vi.mock("next/link", () => ({
   default: ({
@@ -30,6 +31,20 @@ const treatment = (id: string, today: string): CatTreatment => ({
 afterEach(() => vi.restoreAllMocks());
 
 describe("MyTreatmentsClient", () => {
+  it("labels twice-daily medication columns am and pm", () => {
+    const date = "2026-12-13";
+    render(
+      <MedicationTable
+        treatments={[{ ...treatment("treatment-1", date), dosesPerDay: 2 }]}
+        startDate={date}
+        endDate={date}
+        onToggle={async () => {}}
+        actionKey={null}
+      />,
+    );
+    expect(screen.getByText("Medicine (am)")).toBeVisible();
+    expect(screen.getByText("Medicine (pm)")).toBeVisible();
+  });
   it("loads cats from the favorite-active endpoint and renders the detail-page checkbox table", async () => {
     const today = new Date().toISOString().slice(0, 10);
     vi.spyOn(catsApi, "listFavoriteCatsWithActiveTreatments").mockResolvedValue(

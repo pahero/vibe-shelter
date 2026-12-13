@@ -85,9 +85,11 @@ describe("ForgotPasswordHandler", () => {
       );
       expect(sentMessage).toMatchObject({
         to: email,
-        subject: "Friends of Larnaca Cats password reset",
+        subject: "Kattulo password reset",
+        text: expect.stringContaining("Kattulo password reset"),
         html: expect.stringContaining(`>${mailedPassword}</code>`),
       });
+      expect(sentMessage.html).toContain("Kattulo password reset");
     });
   });
 

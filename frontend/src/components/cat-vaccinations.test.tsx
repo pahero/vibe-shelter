@@ -62,6 +62,7 @@ describe("CatVaccinations", () => {
           type: "CORE",
           vaccineName: "Core vaccine",
           nextDueDate: "2027-01-01",
+          reminderDueAt: new Date(2026, 11, 30, 9).toISOString(),
         }),
       ),
     );

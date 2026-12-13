@@ -2,9 +2,8 @@ import type { Location } from "./api";
 
 export function sortLocationsForDisplay(locations: Location[]) {
   return [...locations].sort((first, second) => {
-    const firstIsShelter = first.name.toLocaleLowerCase() === "shelter";
-    const secondIsShelter = second.name.toLocaleLowerCase() === "shelter";
-    if (firstIsShelter !== secondIsShelter) return firstIsShelter ? -1 : 1;
+    if (first.isFavorite !== second.isFavorite)
+      return first.isFavorite ? -1 : 1;
     return first.name.localeCompare(second.name, undefined, {
       sensitivity: "base",
     });

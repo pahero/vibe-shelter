@@ -1,9 +1,9 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
-import { randomUUID } from "node:crypto";
 import { runInNewTransaction } from "../../database/helpers";
 import { PrismaService } from "../../database/prisma.service";
 import { CAT_AUDIT_EVENT_TYPES } from "../cat-audit-event-types";
 import { VaccinationPayload } from "./vaccination.dto";
+import { createVaccinationReminder } from "./vaccination-reminder";
 
 @Injectable()
 export class CreateVaccinationHandler {
@@ -16,6 +16,7 @@ export class CreateVaccinationHandler {
     isTest: boolean,
   ): Promise<{ id: string }> {
     return runInNewTransaction(this.prisma, async (transaction) => {
+      const { reminderDueAt, ...vaccinationPayload } = payload;
       const cat = await transaction.cat.findFirst({
         where: { id: catId, isTest, deletedAt: null },
         select: { id: true, version: true },
@@ -32,10 +33,20 @@ export class CreateVaccinationHandler {
           catId,
           createdByUserId: actorUserId,
           updatedByUserId: actorUserId,
-          ...payload,
+          ...vaccinationPayload,
         },
         select: { id: true },
       });
+      if (payload.nextDueDate && reminderDueAt)
+        await createVaccinationReminder(
+          transaction,
+          catId,
+          vaccination.id,
+          payload.vaccineName,
+          reminderDueAt,
+          actorUserId,
+          isTest,
+        );
       await transaction.auditEvent.create({
         data: {
           catId,

@@ -686,8 +686,20 @@ describe("Cats endpoints", () => {
     });
     await authAgent
       .patch(`/api/cats/vaccinations/${vaccination.body.id}`)
-      .send({ nextDueDate: "2027-01-01", vaccineName: "Vaccine B" })
+      .send({
+        nextDueDate: "2027-01-01",
+        reminderDueAt: "2026-12-28T09:30:12.123Z",
+        vaccineName: "Vaccine B",
+      })
       .expect(200);
+    const reminder = await prisma.catTask.findFirstOrThrow({
+      where: { vaccinationId: vaccination.body.id, deletedAt: null },
+      include: { receivers: true },
+    });
+    expect(reminder.dueDate).toEqual(new Date("2026-12-28T09:30:12.123Z"));
+    expect(reminder.receivers.map(({ userId }) => userId)).toEqual([
+      authUser.id,
+    ]);
     await expect(
       prisma.vaccination.findUniqueOrThrow({
         where: { id: vaccination.body.id },
@@ -712,6 +724,10 @@ describe("Cats endpoints", () => {
     await authAgent
       .delete(`/api/cats/vaccinations/${vaccination.body.id}`)
       .expect(204);
+    expect(
+      (await prisma.catTask.findUniqueOrThrow({ where: { id: reminder.id } }))
+        .deletedAt,
+    ).not.toBeNull();
 
     const parasiteTreatment = await authAgent
       .post(`/api/cats/${cat.id}/parasite-treatments`)
@@ -1310,6 +1326,10 @@ describe("Cats endpoints", () => {
   });
 
   it("creates, reads, and replaces multiple location owners", async () => {
+    await authAgent
+      .post("/api/locations")
+      .send({ name: unique("invalid-favorite"), isFavorite: true })
+      .expect(400);
     const other = await prisma.user.create({
       data: {
         email: `${unique("location-owner")}@example.com`,
@@ -1327,6 +1347,11 @@ describe("Cats endpoints", () => {
     const read = await authAgent
       .get(`/api/locations/${created.body.id}`)
       .expect(200);
+    expect(read.body.isFavorite).toBe(false);
+    await authAgent
+      .patch(`/api/locations/${created.body.id}`)
+      .send({ isFavorite: "true" })
+      .expect(400);
     expect(
       read.body.owners.map((owner: { id: string }) => owner.id).sort(),
     ).toEqual([authUser.id, other.id].sort());
@@ -1358,8 +1383,14 @@ describe("Cats endpoints", () => {
 
     await authAgent
       .patch(`/api/locations/${created.body.id}`)
-      .send({ name: "After", ownerIds: [authUser.id] })
+      .send({ name: "After", ownerIds: [authUser.id], isFavorite: true })
       .expect(200);
+    await authAgent
+      .get(`/api/locations/${created.body.id}`)
+      .expect(200)
+      .expect((response) => {
+        expect(response.body.isFavorite).toBe(true);
+      });
 
     await authAgent.delete(`/api/locations/${created.body.id}`).expect(204);
     await authAgent.get(`/api/locations/${created.body.id}`).expect(404);
@@ -1389,6 +1420,12 @@ describe("Cats endpoints", () => {
           eventType: "location_owner_changed",
           locationId: created.body.id,
           locationName: expect.any(String),
+        }),
+        expect.objectContaining({
+          eventType: "location_favorite_changed",
+          locationId: created.body.id,
+          oldValue: "No",
+          newValue: "Yes",
         }),
         expect.objectContaining({
           eventType: "location_delete",
