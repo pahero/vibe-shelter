@@ -24,7 +24,7 @@ describe("AppHeader", () => {
   it("renders the brand link to home", () => {
     render(<AppHeader user={null} />);
 
-    const brand = screen.getByRole("link", { name: "Friends Of Larnaca Cats" });
+    const brand = screen.getByRole("link", { name: "Kattulo" });
     expect(brand).toHaveAttribute("href", "/");
   });
 

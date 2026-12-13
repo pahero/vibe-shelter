@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { EditShelterClient } from "./edit-shelter-client";
 
@@ -13,6 +19,59 @@ const user = (id: string, fullName: string) => ({
 
 beforeEach(() => {
   vi.restoreAllMocks();
+});
+
+it("shows a yellow star only for favorite locations and sublocations", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/admin/users")) return Response.json([]);
+      if (url.includes("/api/locations"))
+        return Response.json({
+          data: [
+            {
+              id: "parent",
+              name: "Favorite house",
+              status: "ACTIVE",
+              owners: [],
+              isFavorite: true,
+            },
+            {
+              id: "child",
+              name: "Favorite room",
+              parentId: "parent",
+              status: "ACTIVE",
+              owners: [],
+              isFavorite: true,
+            },
+            {
+              id: "other",
+              name: "Other house",
+              status: "ACTIVE",
+              owners: [],
+              isFavorite: false,
+            },
+          ],
+          total: 3,
+          skip: 0,
+          limit: 100,
+        });
+      throw new Error(`Unexpected request ${url}`);
+    }),
+  );
+  render(<EditShelterClient currentUser={{ id: "admin", role: "admin" }} />);
+  const house = await screen.findByText("Favorite house");
+  const room = screen.getByText("Favorite room");
+  const other = screen.getByText("Other house");
+  for (const location of [house, room]) {
+    expect(
+      within(location).getByRole("img", { name: "Favorite location" }),
+    ).toHaveClass("text-yellow-500");
+  }
+  expect(
+    within(other).queryByRole("img", { name: "Favorite location" }),
+  ).not.toBeInTheDocument();
 });
 
 it("assigns multiple responsible users when creating a location", async () => {
@@ -35,6 +94,7 @@ it("assigns multiple responsible users when creating a location", async () => {
   vi.stubGlobal("fetch", fetchMock);
   render(<EditShelterClient currentUser={{ id: "admin", role: "admin" }} />);
   fireEvent.click(await screen.findByRole("button", { name: "Add location" }));
+  expect(screen.queryByLabelText("Favorite")).not.toBeInTheDocument();
   fireEvent.change(screen.getByPlaceholderText("New location name"), {
     target: { value: "House" },
   });
@@ -72,6 +132,7 @@ it("shows owners and saves changes to an existing location", async () => {
             {
               id: "location",
               name: "House",
+              isFavorite: false,
               status: "ACTIVE",
               owners: [
                 {
@@ -95,6 +156,7 @@ it("shows owners and saves changes to an existing location", async () => {
   render(<EditShelterClient currentUser={{ id: "admin", role: "admin" }} />);
   expect(await screen.findByText("First User")).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Edit House" }));
+  fireEvent.click(screen.getByLabelText("Favorite"));
   expect(screen.getByLabelText("First User")).toBeChecked();
   fireEvent.click(screen.getByLabelText("First User"));
   fireEvent.click(screen.getByLabelText("Second User"));
@@ -105,8 +167,59 @@ it("shows owners and saves changes to an existing location", async () => {
         ([url, options]) =>
           String(url).includes("/api/locations/location") &&
           options?.method === "PATCH" &&
+          JSON.parse(String(options.body)).isFavorite === true &&
           JSON.stringify(JSON.parse(String(options.body)).ownerIds) ===
             JSON.stringify(["second"]),
+      ),
+    ).toBe(true),
+  );
+});
+
+it("edits a sublocation's favorite flag", async () => {
+  const fetchMock = vi.fn(
+    async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes("/admin/users")) return Response.json([]);
+      if (url.includes("/api/locations") && init?.method === "PATCH")
+        return Response.json({ id: "child" });
+      if (url.includes("/api/locations"))
+        return Response.json({
+          data: [
+            {
+              id: "parent",
+              name: "Parent",
+              status: "ACTIVE",
+              owners: [],
+              isFavorite: false,
+            },
+            {
+              id: "child",
+              name: "Room",
+              parentId: "parent",
+              status: "ACTIVE",
+              owners: [],
+              isFavorite: false,
+            },
+          ],
+          total: 2,
+          skip: 0,
+          limit: 100,
+        });
+      throw new Error(`Unexpected request ${url}`);
+    },
+  );
+  vi.stubGlobal("fetch", fetchMock);
+  render(<EditShelterClient currentUser={{ id: "admin", role: "admin" }} />);
+  fireEvent.click(await screen.findByRole("button", { name: "Edit Room" }));
+  fireEvent.click(screen.getByLabelText("Favorite"));
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() =>
+    expect(
+      fetchMock.mock.calls.some(
+        ([url, options]) =>
+          String(url).includes("/api/locations/child") &&
+          options?.method === "PATCH" &&
+          JSON.parse(String(options.body)).isFavorite === true,
       ),
     ).toBe(true),
   );

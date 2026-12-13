@@ -8,6 +8,70 @@ import { runInTestTransaction } from "../../test-utils/test-db";
 import { UpdateLocationHandler } from "./update-location.handler";
 
 describe("UpdateLocationHandler", () => {
+  it.each([
+    [false, true, "No", "Yes"],
+    [true, false, "Yes", "No"],
+  ])(
+    "audits favorite changes from %s to %s",
+    async (initial, favorite, oldValue, newValue) => {
+      await runInTestTransaction(async (tx) => {
+        const actor = await tx.user.create({
+          data: {
+            fullName: "Actor",
+            email: `${crypto.randomUUID()}@example.com`,
+          },
+        });
+        const location = await tx.location.create({
+          data: { name: crypto.randomUUID(), isFavorite: initial },
+        });
+        await new UpdateLocationHandler(tx as PrismaService).handle(
+          location.id,
+          { isFavorite: favorite },
+          false,
+          actor.id,
+        );
+        expect(
+          (await tx.location.findUniqueOrThrow({ where: { id: location.id } }))
+            .isFavorite,
+        ).toBe(favorite);
+        const events = await tx.auditEvent.findMany({
+          where: { locationId: location.id, action: "favorite_changed" },
+        });
+        expect(events).toHaveLength(1);
+        expect(events[0]).toMatchObject({
+          eventType: "location_action",
+          oldValue,
+          newValue,
+          actorUserId: actor.id,
+        });
+      });
+    },
+  );
+
+  it("does not audit an unchanged favorite flag", async () => {
+    await runInTestTransaction(async (tx) => {
+      const actor = await tx.user.create({
+        data: {
+          fullName: "Actor",
+          email: `${crypto.randomUUID()}@example.com`,
+        },
+      });
+      const location = await tx.location.create({
+        data: { name: crypto.randomUUID() },
+      });
+      await new UpdateLocationHandler(tx as PrismaService).handle(
+        location.id,
+        { isFavorite: false },
+        false,
+        actor.id,
+      );
+      expect(
+        await tx.auditEvent.count({
+          where: { locationId: location.id, action: "favorite_changed" },
+        }),
+      ).toBe(0);
+    });
+  });
   it("replaces multiple owners and audits additions and removals independently", async () => {
     await runInTestTransaction(async (tx) => {
       const suffix = crypto.randomUUID();

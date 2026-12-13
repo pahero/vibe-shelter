@@ -7,12 +7,14 @@ describe("Vaccination DTOs", () => {
       type: "CORE",
       date: "2026-01-02",
       nextDueDate: "2027-01-02",
+      reminderDueAt: "2026-12-31T09:00:00.000Z",
       vaccineName: "  Core vaccine  ",
     });
     expect(dto.toCommand()).toEqual({
       type: "CORE",
       date: new Date("2026-01-02"),
       nextDueDate: new Date("2027-01-02"),
+      reminderDueAt: new Date("2026-12-31T09:00:00.000Z"),
       vaccineName: "Core vaccine",
     });
   });
@@ -81,5 +83,47 @@ describe("Vaccination DTOs", () => {
     expect(() =>
       Object.assign(new UpdateVaccinationDto(), { type: "BAD" }).toCommand(),
     ).toThrow(BadRequestException);
+  });
+
+  it("requires a valid offset-aware reminder timestamp before the due date", () => {
+    for (const reminderDueAt of [
+      undefined,
+      "invalid",
+      "2026-12-31T09:00:00",
+      "invalidZ",
+      "2027-01-02T00:00:00Z",
+      "2027-01-03T00:00:00Z",
+    ]) {
+      expect(() =>
+        Object.assign(new UpdateVaccinationDto(), {
+          nextDueDate: "2027-01-02",
+          reminderDueAt,
+        }).toCommand(),
+      ).toThrow(BadRequestException);
+    }
+    expect(() =>
+      Object.assign(new UpdateVaccinationDto(), {
+        nextDueDate: null,
+        reminderDueAt: "2026-12-31T09:00:00Z",
+      }).toCommand(),
+    ).toThrow(BadRequestException);
+    expect(
+      Object.assign(new UpdateVaccinationDto(), {
+        nextDueDate: "2027-01-02",
+        reminderDueAt: "2026-12-31T07:00:00Z",
+      }).toCommand(),
+    ).toEqual({
+      nextDueDate: new Date("2027-01-02"),
+      reminderDueAt: new Date("2026-12-31T07:00:00Z"),
+    });
+    expect(
+      Object.assign(new UpdateVaccinationDto(), {
+        nextDueDate: "2027-01-02",
+        reminderDueAt: "2026-12-28T09:30:12.123Z",
+      }).toCommand(),
+    ).toEqual({
+      nextDueDate: new Date("2027-01-02"),
+      reminderDueAt: new Date("2026-12-28T09:30:12.123Z"),
+    });
   });
 });

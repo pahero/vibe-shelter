@@ -714,6 +714,9 @@ test.describe("cats UI", () => {
       .filter({ has: page.getByLabel("Treatment short name") });
     await treatmentForm.getByLabel("Treatment short name").fill(treatmentName);
     await treatmentForm.getByLabel("Treatment start date").fill(treatmentDate);
+    await expect(
+      treatmentForm.getByRole("option", { name: "Twice daily (am and pm)" }),
+    ).toBeAttached();
     await treatmentForm.getByLabel("Doses per day").selectOption("2");
     const createTreatment = page.waitForResponse(
       (response) =>
@@ -722,6 +725,8 @@ test.describe("cats UI", () => {
     );
     await treatmentForm.getByRole("button", { name: "Save" }).click();
     expect((await createTreatment).status()).toBe(201);
+    await expect(page.getByText(`${treatmentName} (am)`)).toBeVisible();
+    await expect(page.getByText(`${treatmentName} (pm)`)).toBeVisible();
 
     const eveningDose = page.getByLabel(
       `${treatmentName} ${treatmentDate} dose 2`,

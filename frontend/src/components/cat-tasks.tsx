@@ -227,6 +227,103 @@ export function CatTasks({
     }
   };
 
+  const formView = (
+    <form
+      onSubmit={submit}
+      className="mt-3 grid min-w-0 gap-3 rounded-xl border border-[#d4c7b4] bg-white/50 p-4 md:grid-cols-2"
+    >
+      <label className="grid min-w-0 gap-1 text-sm font-medium text-gray-800">
+        <span>
+          Comment <span className="text-red-700">*</span>
+        </span>
+        <input
+          aria-label="Comment"
+          value={form.comment}
+          onChange={(event) =>
+            setForm({ ...form, comment: event.target.value })
+          }
+          className="w-full min-w-0 rounded-lg border border-[#d4c7b4] bg-white px-3 py-2"
+        />
+      </label>
+      <label className="grid min-w-0 gap-1 text-sm font-medium text-gray-800">
+        <span>
+          Date <span className="text-red-700">*</span>
+        </span>
+        <input
+          aria-label="Date"
+          type="datetime-local"
+          value={form.dueDate}
+          onChange={(event) =>
+            setForm({ ...form, dueDate: event.target.value })
+          }
+          className="w-full min-w-0 rounded-lg border border-[#d4c7b4] bg-white px-3 py-2"
+        />
+      </label>
+      <label className="grid min-w-0 gap-1 text-sm font-medium text-gray-800 md:col-span-2">
+        <span>
+          Notification receivers <span className="text-red-700">*</span>
+        </span>
+        <SelectWithChevron
+          aria-label="Notification receivers"
+          value={receiverChoice}
+          onChange={(event) => {
+            const userId = event.target.value;
+            if (userId) toggleReceiver(userId);
+            setReceiverChoice("");
+          }}
+          className="w-full min-w-0 rounded-lg border border-[#d4c7b4] bg-white px-3 py-2"
+        >
+          <option value="">Choose a receiver...</option>
+          {users.map((user) => (
+            <option
+              key={user.id}
+              value={user.id}
+              disabled={form.receiverIds.includes(user.id)}
+            >
+              {user.fullName || "Unnamed user"}
+            </option>
+          ))}
+        </SelectWithChevron>
+      </label>
+      {selectedReceivers.length > 0 && (
+        <div className="flex flex-wrap gap-1 md:col-span-2">
+          {selectedReceivers.map((user) => (
+            <span
+              key={user.id}
+              className="inline-flex items-center gap-1 rounded-full bg-[#d05a2c]/10 py-1 pl-2 pr-1 text-xs font-semibold text-[#b24a20]"
+            >
+              {user.fullName || "Unnamed user"}
+              <button
+                type="button"
+                onClick={() => toggleReceiver(user.id)}
+                aria-label={`Remove ${user.fullName || "Unnamed user"}`}
+                title={`Remove ${user.fullName || "Unnamed user"}`}
+                className="inline-flex h-5 w-5 items-center justify-center rounded-full hover:bg-[#d05a2c]/20"
+              >
+                <FontAwesomeIcon icon={faXmark} aria-hidden="true" />
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
+      <div className="flex gap-2 md:col-span-2">
+        <button
+          disabled={isSaving}
+          className="rounded-xl bg-[#d05a2c] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+        >
+          {isSaving ? "Saving..." : "Save"}
+        </button>
+        <button
+          type="button"
+          onClick={cancel}
+          className="rounded-xl border border-[#d4c7b4] px-4 py-2 text-sm font-semibold"
+        >
+          Cancel
+        </button>
+      </div>
+    </form>
+  );
+
   return (
     <section className={dashboard ? undefined : "md:col-span-2"}>
       {!dashboard && (
@@ -249,102 +346,7 @@ export function CatTasks({
               Loading responsible users...
             </p>
           )}
-          {isFormOpen && (
-            <form
-              onSubmit={submit}
-              className="mt-3 grid min-w-0 gap-3 rounded-xl border border-[#d4c7b4] bg-white/50 p-4 md:grid-cols-2"
-            >
-              <label className="grid min-w-0 gap-1 text-sm font-medium text-gray-800">
-                <span>
-                  Comment <span className="text-red-700">*</span>
-                </span>
-                <input
-                  aria-label="Comment"
-                  value={form.comment}
-                  onChange={(event) =>
-                    setForm({ ...form, comment: event.target.value })
-                  }
-                  className="w-full min-w-0 rounded-lg border border-[#d4c7b4] bg-white px-3 py-2"
-                />
-              </label>
-              <label className="grid min-w-0 gap-1 text-sm font-medium text-gray-800">
-                <span>
-                  Date <span className="text-red-700">*</span>
-                </span>
-                <input
-                  aria-label="Date"
-                  type="datetime-local"
-                  value={form.dueDate}
-                  onChange={(event) =>
-                    setForm({ ...form, dueDate: event.target.value })
-                  }
-                  className="w-full min-w-0 rounded-lg border border-[#d4c7b4] bg-white px-3 py-2"
-                />
-              </label>
-              <label className="grid min-w-0 gap-1 text-sm font-medium text-gray-800 md:col-span-2">
-                <span>
-                  Notification receivers <span className="text-red-700">*</span>
-                </span>
-                <SelectWithChevron
-                  aria-label="Notification receivers"
-                  value={receiverChoice}
-                  onChange={(event) => {
-                    const userId = event.target.value;
-                    if (userId) toggleReceiver(userId);
-                    setReceiverChoice("");
-                  }}
-                  className="w-full min-w-0 rounded-lg border border-[#d4c7b4] bg-white px-3 py-2"
-                >
-                  <option value="">Choose a receiver...</option>
-                  {users.map((user) => (
-                    <option
-                      key={user.id}
-                      value={user.id}
-                      disabled={form.receiverIds.includes(user.id)}
-                    >
-                      {user.fullName || "Unnamed user"}
-                    </option>
-                  ))}
-                </SelectWithChevron>
-              </label>
-              {selectedReceivers.length > 0 && (
-                <div className="flex flex-wrap gap-1 md:col-span-2">
-                  {selectedReceivers.map((user) => (
-                    <span
-                      key={user.id}
-                      className="inline-flex items-center gap-1 rounded-full bg-[#d05a2c]/10 py-1 pl-2 pr-1 text-xs font-semibold text-[#b24a20]"
-                    >
-                      {user.fullName || "Unnamed user"}
-                      <button
-                        type="button"
-                        onClick={() => toggleReceiver(user.id)}
-                        aria-label={`Remove ${user.fullName || "Unnamed user"}`}
-                        title={`Remove ${user.fullName || "Unnamed user"}`}
-                        className="inline-flex h-5 w-5 items-center justify-center rounded-full hover:bg-[#d05a2c]/20"
-                      >
-                        <FontAwesomeIcon icon={faXmark} aria-hidden="true" />
-                      </button>
-                    </span>
-                  ))}
-                </div>
-              )}
-              <div className="flex gap-2 md:col-span-2">
-                <button
-                  disabled={isSaving}
-                  className="rounded-xl bg-[#d05a2c] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
-                >
-                  {isSaving ? "Saving..." : "Save"}
-                </button>
-                <button
-                  type="button"
-                  onClick={cancel}
-                  className="rounded-xl border border-[#d4c7b4] px-4 py-2 text-sm font-semibold"
-                >
-                  Cancel
-                </button>
-              </div>
-            </form>
-          )}
+          {isFormOpen && !editingId && formView}
 
           {error && (
             <p role="alert" className="mt-3 text-sm font-medium text-red-700">
@@ -362,6 +364,8 @@ export function CatTasks({
             isLoading={isLoading}
             hasError={Boolean(error)}
             actionId={actionId}
+            editingId={isFormOpen ? editingId : null}
+            editForm={formView}
             onEdit={edit}
             onToggle={(task) =>
               void runAction(task.id, () =>

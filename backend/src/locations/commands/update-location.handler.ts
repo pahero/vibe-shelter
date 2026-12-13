@@ -21,12 +21,14 @@ export class UpdateLocationHandler {
       ownerIds?: string[];
       status?: string;
       parentId?: string | null;
+      isFavorite?: boolean;
     },
     isTest: boolean,
     actorUserId?: string,
   ) {
     const updateData: Prisma.LocationUpdateInput = {};
     updateData.version = { increment: 1 };
+    if (data.isFavorite !== undefined) updateData.isFavorite = data.isFavorite;
     if (data.name !== undefined) {
       const name = data.name.trim();
       if (!name) throw new BadRequestException("Location name is required");
@@ -193,6 +195,15 @@ export class UpdateLocationHandler {
                   action: "status_changed",
                   oldValue: existing.status,
                   newValue: updated.status,
+                },
+              ]
+            : []),
+          ...(existing.isFavorite !== updated.isFavorite
+            ? [
+                {
+                  action: "favorite_changed",
+                  oldValue: existing.isFavorite ? "Yes" : "No",
+                  newValue: updated.isFavorite ? "Yes" : "No",
                 },
               ]
             : []),

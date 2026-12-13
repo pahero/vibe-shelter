@@ -93,9 +93,9 @@ export class ForgotPasswordHandler {
     await this.sendMail(smtp, {
       from: smtp.from,
       to: user.email,
-      subject: "Friends of Larnaca Cats password reset",
-      text: `Friends of Larnaca Cats password reset\n\nYour temporary password (copy the line below):\n${temporaryPassword}\n\nSign in with this password and change it immediately.`,
-      html: `<p>Friends of Larnaca Cats password reset</p><p>Your temporary password (copy the line below):</p><p><code style="font-family: monospace; font-size: 16px; user-select: all;">${temporaryPassword}</code></p><p>Sign in with this password and change it immediately.</p>`,
+      subject: "Kattulo password reset",
+      text: `Kattulo password reset\n\nYour temporary password (copy the line below):\n${temporaryPassword}\n\nSign in with this password and change it immediately.`,
+      html: `<p>Kattulo password reset</p><p>Your temporary password (copy the line below):</p><p><code style="font-family: monospace; font-size: 16px; user-select: all;">${temporaryPassword}</code></p><p>Sign in with this password and change it immediately.</p>`,
     });
 
     await this.prisma.user.update({

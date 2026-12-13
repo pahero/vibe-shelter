@@ -12,6 +12,7 @@ export type Location = {
     status: "ACTIVE" | "INACTIVE";
   }>;
   isTest: boolean;
+  isFavorite: boolean;
   status: "ACTIVE" | "INACTIVE" | "ARCHIVED";
   createdAt: string;
   updatedAt: string;
@@ -204,6 +205,7 @@ export type CatVaccination = {
   updatedAt: string;
 };
 export type VaccinationInput = {
+  reminderDueAt?: string;
   type: VaccinationType;
   date: string;
   validFrom?: string | null;
@@ -525,6 +527,7 @@ export type UpdateLocationDto = {
   ownerIds?: string[];
   status?: "ACTIVE" | "INACTIVE" | "ARCHIVED";
   parentId?: string | null;
+  isFavorite?: boolean;
 };
 
 export type ApiError = {

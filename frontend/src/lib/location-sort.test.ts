@@ -14,6 +14,7 @@ function location(
     parentId,
     owners: [],
     isTest: false,
+    isFavorite: false,
     status,
     createdAt: "",
     updatedAt: "",
@@ -21,17 +22,17 @@ function location(
 }
 
 describe("location display ordering", () => {
-  it("sorts Shelter first and sorts remaining names alphabetically", () => {
+  it("sorts favorites first and names alphabetically within each group", () => {
     const sorted = sortLocationsForDisplay([
-      location("z", "Zulu"),
+      { ...location("z", "Zulu"), isFavorite: true },
       location("s", "Shelter"),
       location("a", "alpha"),
     ]);
 
-    expect(sorted.map(({ id }) => id)).toEqual(["s", "a", "z"]);
+    expect(sorted.map(({ id }) => id)).toEqual(["z", "a", "s"]);
   });
 
-  it("defaults to active Shelter, otherwise the first active root location", () => {
+  it("defaults to the first active root location", () => {
     expect(
       getDefaultLocationId([
         location("z", "Zulu"),
@@ -39,7 +40,7 @@ describe("location display ordering", () => {
         location("inactive", "Aardvark", null, "INACTIVE"),
         location("a", "Alpha"),
       ]),
-    ).toBe("s");
+    ).toBe("a");
     expect(
       getDefaultLocationId([
         location("z", "Zulu"),

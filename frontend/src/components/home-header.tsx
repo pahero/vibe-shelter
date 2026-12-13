@@ -54,9 +54,13 @@ export function HomeHeader({ user }: HomeFooterProps) {
 
   return (
     <header className="relative z-50 flex w-full max-w-6xl items-center justify-between border-b border-[#d4c7b4] px-1 py-1">
-      <span className="text-xl font-semibold tracking-[-0.04em] text-[#d05a2c]">
-        Friends of Larnaca Cats
-      </span>
+      <img
+        src="/kattulo.svg"
+        alt="Kattulo"
+        width={141}
+        height={40}
+        className="h-10 w-auto"
+      />
       <div className="flex items-center gap-1">
         {user && <NotificationCenter iconOnly />}
         <div className="flex items-center gap-1">

@@ -5,6 +5,7 @@ import {
   IsArray,
   ArrayUnique,
   ValidateIf,
+  IsBoolean,
 } from "class-validator";
 
 export class UpdateLocationDto {
@@ -26,11 +27,16 @@ export class UpdateLocationDto {
   @IsOptional()
   parentId?: string | null;
 
+  @IsBoolean()
+  @ValidateIf((_object, value: unknown) => value !== undefined)
+  isFavorite?: boolean;
+
   toCommand(): {
     name?: string;
     ownerIds?: string[];
     status?: string;
     parentId?: string | null;
+    isFavorite?: boolean;
   } {
     return {
       ...(this.name !== undefined ? { name: this.name.trim() } : {}),
@@ -41,6 +47,7 @@ export class UpdateLocationDto {
       ...(this.parentId !== undefined
         ? { parentId: this.parentId?.trim() || null }
         : {}),
+      ...(this.isFavorite !== undefined ? { isFavorite: this.isFavorite } : {}),
     };
   }
 }

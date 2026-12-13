@@ -147,6 +147,7 @@ model Location {
   parent       Location?      @relation("LocationHierarchy", fields: [parentId], references: [id], onDelete: Restrict)
   sublocations Location[]     @relation("LocationHierarchy")
   isTest       Boolean        @default(false)
+  isFavorite   Boolean        @default(false)
   status       LocationStatus @default(ACTIVE)
   deletedAt    DateTime?
   version      Int            @default(0)
@@ -567,6 +568,7 @@ model Vaccination {
   createdAt        DateTime        @default(now())
   updatedAt        DateTime        @updatedAt
   auditEvents      AuditEvent[]    @relation("auditVaccinations")
+  reminders        CatTask[]
 
   @@index([catId, date])
   @@index([deletedAt])
@@ -602,6 +604,8 @@ model CatTask {
   id                 String             @id @default(cuid())
   catId              String
   cat                Cat                @relation(fields: [catId], references: [id], onDelete: Cascade)
+  vaccinationId      String?
+  vaccination        Vaccination?       @relation(fields: [vaccinationId], references: [id], onDelete: Cascade)
   comment            String
   dueDate            DateTime
   deletedAt          DateTime?
@@ -617,6 +621,7 @@ model CatTask {
   auditEvents        AuditEvent[]       @relation("auditTasks")
 
   @@index([catId, dueDate])
+  @@index([vaccinationId])
   @@index([deletedAt, completedAt, dueDate])
   @@index([completedByUserId])
   @@index([deletedAt])

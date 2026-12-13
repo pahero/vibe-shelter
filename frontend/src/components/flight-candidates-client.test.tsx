@@ -100,16 +100,26 @@ describe("FlightCandidatesClient", () => {
     expect(screen.queryByText("Yes")).not.toBeInTheDocument();
   });
 
-  it("filters by adopter/address and reports no matching cats", async () => {
-    listCandidates.mockResolvedValue([candidate]);
+  it("searches only names, case-insensitively", async () => {
+    listCandidates.mockResolvedValue([
+      { ...candidate, sponsorName: "Sponsor" },
+    ]);
     render(<FlightCandidatesClient />);
 
     await screen.findByRole("link", { name: "Mila" });
-    fireEvent.change(screen.getByRole("textbox", { name: "Search cats" }), {
-      target: { value: "elsewhere" },
-    });
-
-    expect(screen.getByText("No cats match your search.")).toBeVisible();
+    const search = screen.getByRole("textbox", { name: "Search cats" });
+    for (const value of [
+      "North Shelter",
+      "chip-123",
+      "Sponsor",
+      "Alex Adopter",
+      "12 Cat Street",
+    ]) {
+      fireEvent.change(search, { target: { value } });
+      expect(screen.getByText("No cats match your search.")).toBeVisible();
+    }
+    fireEvent.change(search, { target: { value: "  IL  " } });
+    expect(screen.getByRole("link", { name: "Mila" })).toBeVisible();
   });
 
   it("uses a cat icon when a candidate has no photo", async () => {

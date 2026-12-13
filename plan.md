@@ -122,7 +122,7 @@ MVP (Version 1) — Basic Navigation
 Main Page
 The application opens with a main page showing:
 Title:
-Friends of Larnaca Cats
+Kattulo
 Below the title:
 list of locations (initially e.g. Foster Evgenia)
 Users can click a location to view cats there.

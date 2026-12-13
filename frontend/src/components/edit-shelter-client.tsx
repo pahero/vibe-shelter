@@ -11,6 +11,7 @@ import {
   faLocationDot,
   faPen,
   faPlus,
+  faStar,
   faTags,
   faTrash,
   faUsers,
@@ -59,6 +60,7 @@ type EditingLocation = {
   status: Location["status"];
   ownerIds: string[];
   parentId: string;
+  isFavorite: boolean;
 };
 
 type EditingTag = {
@@ -414,6 +416,7 @@ export function EditShelterClient({
         status: location.status,
         ownerIds: location.ownerIds,
         parentId: location.parentId || null,
+        isFavorite: location.isFavorite,
       });
       setEditingLocation(null);
       setNewSublocationName("");
@@ -734,6 +737,19 @@ export function EditShelterClient({
                                 <option value="INACTIVE">Inactive</option>
                                 <option value="ARCHIVED">Archived</option>
                               </SelectWithChevron>
+                              <label className="flex items-center gap-2 text-sm">
+                                <input
+                                  type="checkbox"
+                                  checked={editingLocation.isFavorite}
+                                  onChange={(event) =>
+                                    setEditingLocation({
+                                      ...editingLocation,
+                                      isFavorite: event.target.checked,
+                                    })
+                                  }
+                                />
+                                Favorite
+                              </label>
                               <OwnerSelector
                                 users={locationUsers}
                                 selected={editingLocation.ownerIds}
@@ -806,6 +822,14 @@ export function EditShelterClient({
                                   className={`text-base font-semibold text-gray-900 ${location.parentId ? "pl-6" : ""}`}
                                 >
                                   {location.name}
+                                  {location.isFavorite && (
+                                    <FontAwesomeIcon
+                                      icon={faStar}
+                                      className="ml-2 text-yellow-500"
+                                      role="img"
+                                      aria-label="Favorite location"
+                                    />
+                                  )}
                                 </p>
                                 {location.owners.length > 0 && (
                                   <p className="mt-2 text-xs text-gray-600">
@@ -828,6 +852,7 @@ export function EditShelterClient({
                                       name: location.name,
                                       status: location.status,
                                       parentId: location.parentId ?? "",
+                                      isFavorite: location.isFavorite,
                                       ownerIds: location.owners.map(
                                         (owner) => owner.id,
                                       ),
@@ -876,11 +901,78 @@ export function EditShelterClient({
                                 key={sublocation.id}
                                 className="mt-2 flex items-center justify-between gap-2 border-l-2 border-[#d05a2c] pl-3 text-left"
                               >
-                                <div>
-                                  <p className="text-sm font-medium text-gray-800">
-                                    {sublocation.name}
-                                  </p>
-                                </div>
+                                {editingLocation?.id === sublocation.id ? (
+                                  <div className="grid gap-2">
+                                    <label className="flex items-center gap-2 text-sm">
+                                      <input
+                                        type="checkbox"
+                                        checked={editingLocation.isFavorite}
+                                        onChange={(event) =>
+                                          setEditingLocation({
+                                            ...editingLocation,
+                                            isFavorite: event.target.checked,
+                                          })
+                                        }
+                                      />
+                                      Favorite
+                                    </label>
+                                    <div className="flex gap-2">
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          saveLocation(editingLocation)
+                                        }
+                                        disabled={isSaving}
+                                        className={primaryButtonClass}
+                                      >
+                                        Save
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => setEditingLocation(null)}
+                                        className={secondaryButtonClass}
+                                      >
+                                        Cancel
+                                      </button>
+                                    </div>
+                                  </div>
+                                ) : (
+                                  <div>
+                                    <p className="text-sm font-medium text-gray-800">
+                                      {sublocation.name}
+                                      {sublocation.isFavorite && (
+                                        <FontAwesomeIcon
+                                          icon={faStar}
+                                          className="ml-2 text-yellow-500"
+                                          role="img"
+                                          aria-label="Favorite location"
+                                        />
+                                      )}
+                                    </p>
+                                  </div>
+                                )}
+                                {!editingLocation && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setEditingLocation({
+                                        id: sublocation.id,
+                                        name: sublocation.name,
+                                        status: sublocation.status,
+                                        parentId: sublocation.parentId ?? "",
+                                        ownerIds: sublocation.owners.map(
+                                          (owner) => owner.id,
+                                        ),
+                                        isFavorite: sublocation.isFavorite,
+                                      })
+                                    }
+                                    aria-label={`Edit ${sublocation.name}`}
+                                    title={`Edit ${sublocation.name}`}
+                                    className="rounded-lg p-2 text-amber-700 hover:bg-amber-50"
+                                  >
+                                    <FontAwesomeIcon icon={faPen} />
+                                  </button>
+                                )}
                                 {isEditing && (
                                   <button
                                     type="button"

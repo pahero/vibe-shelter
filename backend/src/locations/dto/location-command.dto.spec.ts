@@ -24,13 +24,18 @@ describe("location DTO command conversion", () => {
       ownerIds: [],
       status: "INACTIVE",
       parentId: " ",
+      isFavorite: true,
     });
     expect(dto.toCommand()).toEqual({
       name: "New",
       ownerIds: [],
       status: "INACTIVE",
       parentId: null,
+      isFavorite: true,
     });
     expect(new UpdateLocationDto().toCommand()).toEqual({});
+    expect(
+      Object.assign(new UpdateLocationDto(), { isFavorite: false }).toCommand(),
+    ).toEqual({ isFavorite: false });
   });
 });

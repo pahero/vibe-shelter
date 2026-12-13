@@ -38,7 +38,7 @@ function columnsFor(treatments: CatTreatment[]) {
       doseNumber: index + 1,
       label:
         treatment.dosesPerDay === 2
-          ? `${treatment.shortName} (${index === 0 ? "morning" : "evening"})`
+          ? `${treatment.shortName} (${index === 0 ? "am" : "pm"})`
           : treatment.shortName,
     })),
   );
@@ -331,6 +331,117 @@ export function CatTreatments({
     setIsExpanded(true);
   };
 
+  const formView = (
+    <form
+      onSubmit={submit}
+      className="mt-2 grid min-w-0 gap-3 rounded-xl border border-[#d4c7b4] bg-white/50 p-4 md:grid-cols-2"
+    >
+      <label className="grid min-w-0 gap-1 text-sm font-medium">
+        <span>
+          Short name <span className="text-red-700">*</span>
+        </span>
+        <input
+          aria-label="Treatment short name"
+          value={form.shortName}
+          onChange={(event) =>
+            setForm({ ...form, shortName: event.target.value })
+          }
+          className="w-full min-w-0 rounded-lg border border-[#d4c7b4] bg-white px-3 py-2"
+        />
+      </label>
+      <label
+        htmlFor="treatment-doses-per-day"
+        className="grid min-w-0 gap-1 text-sm font-medium"
+      >
+        <span>
+          Doses per day <span className="text-red-700">*</span>
+        </span>
+        <SelectWithChevron
+          id="treatment-doses-per-day"
+          aria-label="Doses per day"
+          value={form.dosesPerDay}
+          onChange={(event) =>
+            setForm({
+              ...form,
+              dosesPerDay: Number(event.target.value) as 1 | 2,
+            })
+          }
+          className="w-full min-w-0 rounded-lg border border-[#d4c7b4] bg-white px-3 py-2"
+        >
+          <option value={1}>Once daily</option>
+          <option value={2}>Twice daily (am and pm)</option>
+        </SelectWithChevron>
+      </label>
+      <label className="grid min-w-0 gap-1 text-sm font-medium">
+        <span>
+          Start date <span className="text-red-700">*</span>
+        </span>
+        <input
+          aria-label="Treatment start date"
+          type="date"
+          value={form.startDate}
+          onChange={(event) =>
+            setForm({ ...form, startDate: event.target.value })
+          }
+          className="w-full min-w-0 rounded-lg border border-[#d4c7b4] bg-white px-3 py-2"
+        />
+      </label>
+      <label className="grid min-w-0 gap-1 text-sm font-medium">
+        End date
+        <input
+          aria-label="Treatment end date"
+          type="date"
+          value={form.endDate ?? ""}
+          onChange={(event) =>
+            setForm({ ...form, endDate: event.target.value || null })
+          }
+          className="w-full min-w-0 rounded-lg border border-[#d4c7b4] bg-white px-3 py-2"
+        />
+      </label>
+      <label className="grid min-w-0 gap-1 text-sm font-medium md:col-span-2">
+        Detailed instructions
+        <textarea
+          aria-label="Treatment instructions"
+          value={form.instructions ?? ""}
+          onChange={(event) =>
+            setForm({ ...form, instructions: event.target.value })
+          }
+          rows={2}
+          className="w-full min-w-0 rounded-lg border border-[#d4c7b4] bg-white px-3 py-2"
+        />
+      </label>
+      <div className="flex gap-2 md:col-span-2">
+        <button
+          disabled={saving}
+          className="rounded-xl bg-[#d05a2c] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+        >
+          {saving ? "Saving..." : "Save"}
+        </button>
+        {editingId && (!form.endDate || form.endDate > today()) && (
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => void finishTreatment()}
+            className="rounded-xl border border-[#31734b] bg-[#31734b] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+          >
+            Finish treatment
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => {
+            setEditingId(null);
+            setForm(emptyTreatment());
+            setIsFormOpen(false);
+          }}
+          className="rounded-xl border border-[#d4c7b4] px-4 py-2 text-sm font-semibold"
+        >
+          Cancel
+        </button>
+      </div>
+    </form>
+  );
+
   return (
     <section className="md:col-span-2">
       <CatProfileSectionHeader
@@ -354,116 +465,7 @@ export function CatTreatments({
       />
       {isExpanded && (
         <>
-          {isFormOpen && (
-            <form
-              onSubmit={submit}
-              className="mt-2 grid min-w-0 gap-3 rounded-xl border border-[#d4c7b4] bg-white/50 p-4 md:grid-cols-2"
-            >
-              <label className="grid min-w-0 gap-1 text-sm font-medium">
-                <span>
-                  Short name <span className="text-red-700">*</span>
-                </span>
-                <input
-                  aria-label="Treatment short name"
-                  value={form.shortName}
-                  onChange={(event) =>
-                    setForm({ ...form, shortName: event.target.value })
-                  }
-                  className="w-full min-w-0 rounded-lg border border-[#d4c7b4] bg-white px-3 py-2"
-                />
-              </label>
-              <label
-                htmlFor="treatment-doses-per-day"
-                className="grid min-w-0 gap-1 text-sm font-medium"
-              >
-                <span>
-                  Doses per day <span className="text-red-700">*</span>
-                </span>
-                <SelectWithChevron
-                  id="treatment-doses-per-day"
-                  aria-label="Doses per day"
-                  value={form.dosesPerDay}
-                  onChange={(event) =>
-                    setForm({
-                      ...form,
-                      dosesPerDay: Number(event.target.value) as 1 | 2,
-                    })
-                  }
-                  className="w-full min-w-0 rounded-lg border border-[#d4c7b4] bg-white px-3 py-2"
-                >
-                  <option value={1}>Once daily</option>
-                  <option value={2}>Twice daily (morning and evening)</option>
-                </SelectWithChevron>
-              </label>
-              <label className="grid min-w-0 gap-1 text-sm font-medium">
-                <span>
-                  Start date <span className="text-red-700">*</span>
-                </span>
-                <input
-                  aria-label="Treatment start date"
-                  type="date"
-                  value={form.startDate}
-                  onChange={(event) =>
-                    setForm({ ...form, startDate: event.target.value })
-                  }
-                  className="w-full min-w-0 rounded-lg border border-[#d4c7b4] bg-white px-3 py-2"
-                />
-              </label>
-              <label className="grid min-w-0 gap-1 text-sm font-medium">
-                End date
-                <input
-                  aria-label="Treatment end date"
-                  type="date"
-                  value={form.endDate ?? ""}
-                  onChange={(event) =>
-                    setForm({ ...form, endDate: event.target.value || null })
-                  }
-                  className="w-full min-w-0 rounded-lg border border-[#d4c7b4] bg-white px-3 py-2"
-                />
-              </label>
-              <label className="grid min-w-0 gap-1 text-sm font-medium md:col-span-2">
-                Detailed instructions
-                <textarea
-                  aria-label="Treatment instructions"
-                  value={form.instructions ?? ""}
-                  onChange={(event) =>
-                    setForm({ ...form, instructions: event.target.value })
-                  }
-                  rows={2}
-                  className="w-full min-w-0 rounded-lg border border-[#d4c7b4] bg-white px-3 py-2"
-                />
-              </label>
-              <div className="flex gap-2 md:col-span-2">
-                <button
-                  disabled={saving}
-                  className="rounded-xl bg-[#d05a2c] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
-                >
-                  {saving ? "Saving..." : "Save"}
-                </button>
-                {editingId && (!form.endDate || form.endDate > today()) && (
-                  <button
-                    type="button"
-                    disabled={saving}
-                    onClick={() => void finishTreatment()}
-                    className="rounded-xl border border-[#31734b] bg-[#31734b] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
-                  >
-                    Finish treatment
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditingId(null);
-                    setForm(emptyTreatment());
-                    setIsFormOpen(false);
-                  }}
-                  className="rounded-xl border border-[#d4c7b4] px-4 py-2 text-sm font-semibold"
-                >
-                  Cancel
-                </button>
-              </div>
-            </form>
-          )}
+          {isFormOpen && !editingId && formView}
           {error && (
             <p className="mt-3 text-sm font-medium text-red-700">{error}</p>
           )}
@@ -489,38 +491,48 @@ export function CatTreatments({
                   {currentTreatments.map((treatment) => (
                     <div
                       key={treatment.id}
-                      className="grid grid-cols-[minmax(8rem,auto)_minmax(0,1fr)_auto] items-center gap-x-4 px-3 py-px"
+                      className={
+                        isFormOpen && editingId === treatment.id
+                          ? ""
+                          : "grid grid-cols-[minmax(8rem,auto)_minmax(0,1fr)_auto] items-center gap-x-4 px-3 py-px"
+                      }
                     >
-                      <span className="text-sm text-[#6d6a66]">
-                        {formatDate(treatment.startDate)}
-                        {treatment.endDate
-                          ? ` - ${formatDate(treatment.endDate)}`
-                          : ""}
-                      </span>
-                      <span className="min-w-0 truncate text-sm font-semibold text-gray-900">
-                        {treatment.shortName}
-                      </span>
-                      <span className="flex gap-2">
-                        <button
-                          type="button"
-                          onClick={() => edit(treatment)}
-                          aria-label="Edit treatment"
-                          title="Edit treatment"
-                          className="rounded-lg p-2 text-amber-700 hover:bg-amber-100"
-                        >
-                          <FontAwesomeIcon icon={faPen} />
-                        </button>
-                        <button
-                          type="button"
-                          disabled={actionKey === treatment.id}
-                          onClick={() => void removeTreatment(treatment.id)}
-                          aria-label="Delete treatment"
-                          title="Delete treatment"
-                          className="rounded-lg p-2 text-red-700 hover:bg-red-100 disabled:opacity-50"
-                        >
-                          <FontAwesomeIcon icon={faTrash} />
-                        </button>
-                      </span>
+                      {isFormOpen && editingId === treatment.id ? (
+                        formView
+                      ) : (
+                        <>
+                          <span className="text-sm text-[#6d6a66]">
+                            {formatDate(treatment.startDate)}
+                            {treatment.endDate
+                              ? ` - ${formatDate(treatment.endDate)}`
+                              : ""}
+                          </span>
+                          <span className="min-w-0 truncate text-sm font-semibold text-gray-900">
+                            {treatment.shortName}
+                          </span>
+                          <span className="flex gap-2">
+                            <button
+                              type="button"
+                              onClick={() => edit(treatment)}
+                              aria-label="Edit treatment"
+                              title="Edit treatment"
+                              className="rounded-lg p-2 text-amber-700 hover:bg-amber-100"
+                            >
+                              <FontAwesomeIcon icon={faPen} />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={actionKey === treatment.id}
+                              onClick={() => void removeTreatment(treatment.id)}
+                              aria-label="Delete treatment"
+                              title="Delete treatment"
+                              className="rounded-lg p-2 text-red-700 hover:bg-red-100 disabled:opacity-50"
+                            >
+                              <FontAwesomeIcon icon={faTrash} />
+                            </button>
+                          </span>
+                        </>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -537,38 +549,48 @@ export function CatTreatments({
                   {futureTreatments.map((treatment) => (
                     <div
                       key={treatment.id}
-                      className="grid grid-cols-[minmax(8rem,auto)_minmax(0,1fr)_auto] items-center gap-x-4 px-3 py-px"
+                      className={
+                        isFormOpen && editingId === treatment.id
+                          ? ""
+                          : "grid grid-cols-[minmax(8rem,auto)_minmax(0,1fr)_auto] items-center gap-x-4 px-3 py-px"
+                      }
                     >
-                      <span className="text-sm text-[#6d6a66]">
-                        {formatDate(treatment.startDate)}
-                        {treatment.endDate
-                          ? ` - ${formatDate(treatment.endDate)}`
-                          : ""}
-                      </span>
-                      <span className="min-w-0 truncate text-sm font-semibold text-gray-900">
-                        {treatment.shortName}
-                      </span>
-                      <span className="flex gap-2">
-                        <button
-                          type="button"
-                          onClick={() => edit(treatment)}
-                          aria-label="Edit treatment"
-                          title="Edit treatment"
-                          className="rounded-lg p-2 text-amber-700 hover:bg-amber-100"
-                        >
-                          <FontAwesomeIcon icon={faPen} />
-                        </button>
-                        <button
-                          type="button"
-                          disabled={actionKey === treatment.id}
-                          onClick={() => void removeTreatment(treatment.id)}
-                          aria-label="Delete treatment"
-                          title="Delete treatment"
-                          className="rounded-lg p-2 text-red-700 hover:bg-red-100 disabled:opacity-50"
-                        >
-                          <FontAwesomeIcon icon={faTrash} />
-                        </button>
-                      </span>
+                      {isFormOpen && editingId === treatment.id ? (
+                        formView
+                      ) : (
+                        <>
+                          <span className="text-sm text-[#6d6a66]">
+                            {formatDate(treatment.startDate)}
+                            {treatment.endDate
+                              ? ` - ${formatDate(treatment.endDate)}`
+                              : ""}
+                          </span>
+                          <span className="min-w-0 truncate text-sm font-semibold text-gray-900">
+                            {treatment.shortName}
+                          </span>
+                          <span className="flex gap-2">
+                            <button
+                              type="button"
+                              onClick={() => edit(treatment)}
+                              aria-label="Edit treatment"
+                              title="Edit treatment"
+                              className="rounded-lg p-2 text-amber-700 hover:bg-amber-100"
+                            >
+                              <FontAwesomeIcon icon={faPen} />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={actionKey === treatment.id}
+                              onClick={() => void removeTreatment(treatment.id)}
+                              aria-label="Delete treatment"
+                              title="Delete treatment"
+                              className="rounded-lg p-2 text-red-700 hover:bg-red-100 disabled:opacity-50"
+                            >
+                              <FontAwesomeIcon icon={faTrash} />
+                            </button>
+                          </span>
+                        </>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -581,6 +603,8 @@ export function CatTreatments({
                 Previous treatments
               </h3>
               {previousTreatments.map((treatment) => {
+                if (isFormOpen && editingId === treatment.id)
+                  return <div key={treatment.id}>{formView}</div>;
                 const overlapping = treatments.filter(
                   (item) =>
                     item.startDate <=

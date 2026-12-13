@@ -56,6 +56,7 @@ const locationActions = [
   "description_changed",
   "owner_changed",
   "status_changed",
+  "favorite_changed",
   "delete",
 ] as const;
 

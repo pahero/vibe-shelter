@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { runInNewTransaction } from "../../database/helpers";
 import { PrismaService } from "../../database/prisma.service";
 import { CAT_AUDIT_EVENT_TYPES } from "../cat-audit-event-types";
+import { removeVaccinationReminders } from "./vaccination-reminder";
 
 @Injectable()
 export class DeleteVaccinationHandler {
@@ -19,6 +20,7 @@ export class DeleteVaccinationHandler {
         select: { id: true, catId: true },
       });
       if (!vaccination) throw new NotFoundException("Vaccination not found");
+      await removeVaccinationReminders(transaction, id, actorUserId, isTest);
       await transaction.vaccination.update({
         where: { id },
         data: {
