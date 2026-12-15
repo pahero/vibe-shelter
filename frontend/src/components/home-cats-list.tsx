@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { faChevronDown } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { CatCard } from "@/components/cat-card";
@@ -83,10 +83,36 @@ export function HomeCatsList() {
   const [createForm, setCreateForm] = useState(() => emptyCatForm());
   const [refreshKey, setRefreshKey] = useState(0);
   const [hasRestoredListState, setHasRestoredListState] = useState(false);
+  const [retryKey, setRetryKey] = useState(0);
+  const [hasMore, setHasMore] = useState(true);
+  const sentinelRef = useRef<HTMLDivElement>(null);
+  const initializedRef = useRef(false);
+  const loadedRef = useRef<{ key: string; cats: CatCardType[] }>({
+    key: "",
+    cats: [],
+  });
 
   useEffect(() => {
+    if (initializedRef.current) return;
+    initializedRef.current = true;
     const params = new URLSearchParams(window.location.search);
-    setCurrentPage(Math.max(1, Number(params.get("page")) || 1));
+    const saved = sessionStorage.getItem("cat-list-pages");
+    sessionStorage.removeItem("cat-list-pages");
+    if (saved) {
+      try {
+        const state = JSON.parse(saved) as { query: string; pages: number };
+        if (
+          state.query === window.location.search &&
+          Number.isSafeInteger(state.pages)
+        )
+          setCurrentPage(Math.max(1, state.pages));
+        else sessionStorage.removeItem("cat-list-scroll");
+      } catch {
+        sessionStorage.removeItem("cat-list-scroll");
+      }
+    } else {
+      sessionStorage.removeItem("cat-list-scroll");
+    }
     setSearch(params.get("search") ?? "");
     setLocationFilter(params.get("location") ?? "");
     setTagFilter(params.get("tag") ?? "");
@@ -108,7 +134,6 @@ export function HomeCatsList() {
   useEffect(() => {
     if (!hasRestoredListState) return;
     const params = new URLSearchParams();
-    if (currentPage > 1) params.set("page", String(currentPage));
     if (search) params.set("search", search);
     if (locationFilter) params.set("location", locationFilter);
     if (tagFilter) params.set("tag", tagFilter);
@@ -126,7 +151,6 @@ export function HomeCatsList() {
       query ? `/?${query}` : "/",
     );
   }, [
-    currentPage,
     search,
     locationFilter,
     tagFilter,
@@ -139,7 +163,7 @@ export function HomeCatsList() {
   ]);
 
   useEffect(() => {
-    if (isLoading) return;
+    if (isLoading || error || needsSignIn || !hasRestoredListState) return;
     const savedScroll = sessionStorage.getItem("cat-list-scroll");
     if (savedScroll !== null) {
       sessionStorage.removeItem("cat-list-scroll");
@@ -147,7 +171,7 @@ export function HomeCatsList() {
         requestAnimationFrame(() => window.scrollTo(0, Number(savedScroll))),
       );
     }
-  }, [cats, isLoading]);
+  }, [cats, isLoading, error, needsSignIn, hasRestoredListState]);
 
   useEffect(() => {
     let cancelled = false;
@@ -244,6 +268,7 @@ export function HomeCatsList() {
   }, []);
 
   useEffect(() => {
+    if (!hasRestoredListState) return;
     let cancelled = false;
 
     async function fetchCats() {
@@ -252,7 +277,7 @@ export function HomeCatsList() {
       setNeedsSignIn(false);
 
       try {
-        const response = await catsApi.listCats({
+        const filters = {
           locationId: locationFilter || undefined,
           archived: searchArchived,
           archivingReasonId: searchArchived
@@ -266,14 +291,34 @@ export function HomeCatsList() {
           tagId: tagFilter || undefined,
           intakeSource: intakeSourceFilter || undefined,
           ageGroup: ageGroupFilter || undefined,
-          skip: (currentPage - 1) * CATS_PER_PAGE,
-          limit: CATS_PER_PAGE,
-        });
-
-        if (!cancelled) {
-          setCats(response.data);
-          setTotal(response.total);
+        };
+        const key = JSON.stringify([filters, refreshKey]);
+        let items = loadedRef.current.key === key ? loadedRef.current.cats : [];
+        if (loadedRef.current.key !== key) {
+          loadedRef.current = { key, cats: [] };
+          setCats([]);
+          setTotal(0);
+          setHasMore(true);
         }
+        let totalCount = 0;
+        do {
+          const response = await catsApi.listCats({
+            ...filters,
+            skip: items.length,
+            limit: CATS_PER_PAGE,
+          });
+          if (cancelled) return;
+          items = [...items, ...response.data];
+          totalCount = response.total;
+          loadedRef.current = { key, cats: items };
+          setCats(items);
+          setTotal(totalCount);
+          setHasMore(response.data.length > 0 && items.length < totalCount);
+          if (response.data.length === 0) break;
+        } while (
+          items.length < currentPage * CATS_PER_PAGE &&
+          items.length < totalCount
+        );
       } catch (err) {
         if (!cancelled) {
           const statusCode =
@@ -285,8 +330,6 @@ export function HomeCatsList() {
           } else {
             setError(ApiErrorHandler.handle(err));
           }
-          setCats([]);
-          setTotal(0);
         }
       } finally {
         if (!cancelled) {
@@ -302,6 +345,8 @@ export function HomeCatsList() {
     };
   }, [
     currentPage,
+    hasRestoredListState,
+    retryKey,
     locationFilter,
     refreshKey,
     search,
@@ -312,6 +357,31 @@ export function HomeCatsList() {
     intakeSourceFilter,
     ageGroupFilter,
   ]);
+
+  useEffect(() => {
+    const sentinel = sentinelRef.current;
+    if (
+      !sentinel ||
+      isLoading ||
+      error ||
+      needsSignIn ||
+      !hasMore ||
+      cats.length >= total
+    )
+      return;
+    if (typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          observer.disconnect();
+          setCurrentPage((page) => page + 1);
+        }
+      },
+      { rootMargin: "300px" },
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [cats.length, total, isLoading, error, needsSignIn, hasMore]);
 
   const handleCreateCat = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -362,7 +432,6 @@ export function HomeCatsList() {
     }
   };
 
-  const totalPages = Math.ceil(total / CATS_PER_PAGE);
   const rootLocations = sortLocationsForDisplay(
     locations.filter((location) => !location.parentId),
   );
@@ -972,7 +1041,7 @@ export function HomeCatsList() {
         </p>
       )}
 
-      {isLoading && (
+      {isLoading && cats.length === 0 && (
         <p className="py-10 text-center text-sm text-[#6d6a66]">
           Loading cat cards...
         </p>
@@ -992,6 +1061,13 @@ export function HomeCatsList() {
       {!isLoading && error && (
         <div className="mt-5 rounded-lg border border-red-300 bg-red-50 p-4">
           <p className="text-sm font-medium text-red-800">{error}</p>
+          <button
+            type="button"
+            onClick={() => setRetryKey((key) => key + 1)}
+            className="mt-2 text-sm font-semibold underline"
+          >
+            Retry loading cats
+          </button>
         </div>
       )}
 
@@ -1010,43 +1086,41 @@ export function HomeCatsList() {
         </p>
       )}
 
-      {!isLoading && cats.length > 0 && (
-        <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      {cats.length > 0 && (
+        <div
+          className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-3"
+          onClickCapture={(event) => {
+            if (
+              (event.target as HTMLElement).closest(
+                "a[aria-label^='Open profile for ']",
+              )
+            ) {
+              sessionStorage.setItem(
+                "cat-list-pages",
+                JSON.stringify({
+                  query: window.location.search,
+                  pages: currentPage,
+                }),
+              );
+            }
+          }}
+        >
           {cats.map((cat) => (
             <CatCard
               key={cat.id}
               cat={cat}
               showTags={false}
-              profileHref={`/cats/${cat.id}?${new URLSearchParams({ ...(currentPage > 1 ? { page: String(currentPage) } : {}), ...(search ? { search } : {}), ...(locationFilter ? { location: locationFilter } : {}), ...(tagFilter ? { tag: tagFilter } : {}), ...(intakeSourceFilter ? { intakeSource: intakeSourceFilter } : {}), ...(ageGroupFilter ? { ageGroup: ageGroupFilter } : {}), ...(searchArchived ? { archived: "true", ...(archivingReasonFilter ? { archivingReasonId: archivingReasonFilter } : {}), ...(archivedYearFilter ? { archivedYear: archivedYearFilter } : {}) } : {}) }).toString()}`}
+              profileHref={`/cats/${cat.id}?${new URLSearchParams({ ...(search ? { search } : {}), ...(locationFilter ? { location: locationFilter } : {}), ...(tagFilter ? { tag: tagFilter } : {}), ...(intakeSourceFilter ? { intakeSource: intakeSourceFilter } : {}), ...(ageGroupFilter ? { ageGroup: ageGroupFilter } : {}), ...(searchArchived ? { archived: "true", ...(archivingReasonFilter ? { archivingReasonId: archivingReasonFilter } : {}), ...(archivedYearFilter ? { archivedYear: archivedYearFilter } : {}) } : {}) }).toString()}`}
             />
           ))}
         </div>
       )}
 
-      {!isLoading && totalPages > 1 && (
-        <div className="mt-5 flex items-center justify-between rounded-lg border border-[#d4c7b4] bg-white/60 p-4">
-          <span className="text-sm text-[#6d6a66]">
-            Page {currentPage} of {totalPages}
-          </span>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
-              disabled={currentPage === 1}
-              className="rounded-lg border border-[#d4c7b4] bg-white px-4 py-2 text-sm font-medium transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              Previous
-            </button>
-            <button
-              type="button"
-              onClick={() => setCurrentPage((prev) => prev + 1)}
-              disabled={currentPage >= totalPages}
-              className="rounded-lg border border-[#d4c7b4] bg-white px-4 py-2 text-sm font-medium transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              Next
-            </button>
-          </div>
-        </div>
+      <div ref={sentinelRef} aria-hidden="true" />
+      {isLoading && cats.length > 0 && (
+        <p className="py-4 text-center text-sm text-[#6d6a66]" role="status">
+          Loading more cats...
+        </p>
       )}
     </section>
   );

@@ -199,6 +199,48 @@ test.describe("cats UI", () => {
     ).toBeVisible();
   });
 
+  test("returning from a cat restores the infinite list scroll position", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 600, height: 700 });
+    await authenticateAsStaff(page);
+    await page.goto("/");
+    const location = await createLocationViaApi(
+      page,
+      uniqueName("Scroll location"),
+    );
+    const prefix = uniqueName("Scroll cats");
+    for (let index = 0; index < 14; index++) {
+      await createCatViaApi(page, {
+        name: `${prefix} ${index}`,
+        locationId: location.id,
+      });
+    }
+    await page.reload();
+    await page.getByLabel("Search cats").fill(prefix);
+    const links = page.getByRole("link", {
+      name: /Open profile for/,
+    });
+    await expect(links).toHaveCount(6);
+    await links.last().scrollIntoViewIfNeeded();
+    await expect.poll(() => links.count()).toBeGreaterThan(6);
+    const target = links.nth(6);
+    const name = await target.getAttribute("aria-label");
+    await target.scrollIntoViewIfNeeded();
+    const position = await page.evaluate(() => window.scrollY);
+    expect(position).toBeGreaterThan(100);
+    await target.click();
+    await expect(page).toHaveURL(/\/cats\//);
+    await page.getByRole("link", { name: "Back to home" }).click();
+    await expect(page.getByRole("link", { name: name! })).toBeVisible();
+    await expect
+      .poll(() => page.evaluate(() => window.scrollY))
+      .toBeGreaterThan(position - 100);
+    expect(await page.evaluate(() => window.scrollY)).toBeLessThan(
+      position + 100,
+    );
+  });
+
   test("cat profile shows the parent and sublocation together", async ({
     page,
   }) => {

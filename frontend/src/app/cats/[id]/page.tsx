@@ -1201,6 +1201,7 @@ export default function CatProfilePage() {
     <main className="relative min-h-dvh bg-gradient-to-br from-[#f5ece1] to-[#fff8ee] p-6 pb-32">
       <Link
         href={searchParams.size ? `/?${searchParams.toString()}` : "/"}
+        scroll={false}
         aria-label="Back to home"
         title="Back to home"
         className="fixed left-8 top-10 z-50 flex h-11 w-11 items-center justify-center rounded-full border border-[#d4c7b4] bg-[#fff8ee]/90 text-[#d05a2c] shadow-md backdrop-blur-sm transition hover:bg-white hover:text-[#b24a20] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d05a2c]"
