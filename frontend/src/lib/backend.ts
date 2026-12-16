@@ -16,7 +16,7 @@ export type AuthUser = {
   id: string;
   email: string;
   fullName: string | null;
-  role: "owner" | "admin" | "staff";
+  role: "owner" | "admin" | "staff" | "viewer";
   passwordChangeRequired?: boolean;
 };
 
@@ -25,7 +25,7 @@ export type AdminUser = {
   email: string;
   fullName: string | null;
   status: "active" | "inactive";
-  role: "owner" | "admin" | "staff";
+  role: "owner" | "admin" | "staff" | "viewer";
   isTest: boolean;
   passwordChangeRequired: boolean;
   lastLoginAt: string | null;
@@ -36,7 +36,7 @@ export type AdminUser = {
 export type CreateAdminUserInput = {
   email: string;
   fullName?: string;
-  role: "owner" | "admin" | "staff";
+  role: "owner" | "admin" | "staff" | "viewer";
   status: "active" | "inactive";
   password: string;
   isTest: boolean;

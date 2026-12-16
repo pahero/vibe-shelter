@@ -5,7 +5,13 @@ import { faArrowLeft } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { CatTasks } from "@/components/cat-tasks";
 
-export function DashboardClient() {
+export function DashboardClient({
+  readOnly = false,
+  currentUserId,
+}: {
+  readOnly?: boolean;
+  currentUserId?: string;
+}) {
   return (
     <main className="relative min-h-dvh w-full animate-rise px-6 pt-6 text-[#1f2320]">
       <Link
@@ -19,7 +25,11 @@ export function DashboardClient() {
       <section className="mx-auto mt-5 w-full max-w-6xl">
         <h1 className="text-2xl font-semibold text-gray-900">My reminders</h1>
         <div className="mt-6">
-          <CatTasks dashboard />
+          <CatTasks
+            dashboard
+            readOnly={readOnly}
+            currentUserId={currentUserId}
+          />
         </div>
       </section>
     </main>

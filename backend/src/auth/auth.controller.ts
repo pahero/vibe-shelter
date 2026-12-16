@@ -1,4 +1,5 @@
-﻿import {
+import { Staff } from "@/auth/decorators/minimum-role.decorator";
+import {
   Controller,
   Get,
   Post,
@@ -132,6 +133,7 @@ export class AuthController {
     return this.toAuthMe(user);
   }
 
+  @Staff()
   @Patch("me")
   @UseGuards(JwtAuthGuard)
   async updateCurrentUserName(
@@ -232,7 +234,7 @@ export class AuthController {
       id: user.id,
       email: user.email,
       fullName: user.fullName,
-      role: user.role.toLowerCase() as "owner" | "admin" | "staff",
+      role: user.role.toLowerCase() as "owner" | "admin" | "staff" | "viewer",
       isTest: user.isTest,
       passwordChangeRequired: user.passwordChangeRequired,
     };

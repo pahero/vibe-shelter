@@ -1,5 +1,6 @@
+import { Owner } from "@/auth/decorators/minimum-role.decorator";
 import { Controller, Get, UseGuards } from "@nestjs/common";
-import { JwtAuthGuard, OwnerRoleGuard, Public } from "./auth";
+import { JwtAuthGuard, Public } from "./auth";
 
 @Controller()
 export class AppController {
@@ -13,7 +14,8 @@ export class AppController {
   }
 
   @Get("api/sentry-test-error")
-  @UseGuards(JwtAuthGuard, OwnerRoleGuard)
+  @Owner()
+  @UseGuards(JwtAuthGuard)
   sentryTestError(): never {
     throw new Error("Better Stack backend Sentry test error");
   }

@@ -1,3 +1,4 @@
+import { Admin } from "@/auth/decorators/minimum-role.decorator";
 // src/locations/locations.controller.ts
 import {
   Controller,
@@ -13,7 +14,7 @@ import {
   UseGuards,
 } from "@nestjs/common";
 import { CreateLocationDto, UpdateLocationDto } from "./dto";
-import { AdminRoleGuard, CurrentUser, JwtAuthGuard } from "../auth";
+import { CurrentUser, JwtAuthGuard } from "../auth";
 import { CreateLocationHandler } from "./commands/create-location.handler";
 import { UpdateLocationHandler } from "./commands/update-location.handler";
 import { ArchiveLocationHandler } from "./commands/archive-location.handler";
@@ -36,7 +37,7 @@ export class LocationsController {
   ) {}
 
   @Post()
-  @UseGuards(AdminRoleGuard)
+  @Admin()
   @HttpCode(HttpStatus.CREATED)
   async createLocation(
     @Body() dto: CreateLocationDto,
@@ -80,7 +81,7 @@ export class LocationsController {
   }
 
   @Patch(":id")
-  @UseGuards(AdminRoleGuard)
+  @Admin()
   async updateLocation(
     @Param("id") id: string,
     @Body() dto: UpdateLocationDto,
@@ -95,7 +96,7 @@ export class LocationsController {
   }
 
   @Delete(":id")
-  @UseGuards(AdminRoleGuard)
+  @Admin()
   @HttpCode(HttpStatus.NO_CONTENT)
   async deleteLocation(
     @Param("id") id: string,

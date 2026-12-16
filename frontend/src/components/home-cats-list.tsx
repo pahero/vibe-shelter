@@ -44,7 +44,7 @@ function emptyCatForm(locationId = "") {
   };
 }
 
-export function HomeCatsList() {
+export function HomeCatsList({ readOnly = false }: { readOnly?: boolean }) {
   const [cats, setCats] = useState<CatCardType[]>([]);
   const [total, setTotal] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
@@ -510,42 +510,44 @@ export function HomeCatsList() {
           </svg>
           <span className="hidden sm:inline">Filter</span>
         </button>
-        <button
-          type="button"
-          aria-label={showCreateForm ? "Close add cat form" : "Add cat"}
-          title={showCreateForm ? "Close add cat form" : "Add cat"}
-          aria-expanded={showCreateForm}
-          onClick={() => {
-            setShowCreateForm((isOpen) => !isOpen);
-            setCreateSuccess(null);
-            setError(null);
-          }}
-          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#d4c7b4] bg-white/70 text-[#333832] transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d05a2c]"
-        >
-          {showCreateForm ? (
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              className="h-5 w-5"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-            >
-              <path strokeLinecap="round" d="m6 6 12 12M18 6 6 18" />
-            </svg>
-          ) : (
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              className="h-5 w-5"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-            >
-              <path strokeLinecap="round" d="M12 5v14M5 12h14" />
-            </svg>
-          )}
-        </button>
+        {!readOnly && (
+          <button
+            type="button"
+            aria-label={showCreateForm ? "Close add cat form" : "Add cat"}
+            title={showCreateForm ? "Close add cat form" : "Add cat"}
+            aria-expanded={showCreateForm}
+            onClick={() => {
+              setShowCreateForm((isOpen) => !isOpen);
+              setCreateSuccess(null);
+              setError(null);
+            }}
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#d4c7b4] bg-white/70 text-[#333832] transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d05a2c]"
+          >
+            {showCreateForm ? (
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                className="h-5 w-5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+              >
+                <path strokeLinecap="round" d="m6 6 12 12M18 6 6 18" />
+              </svg>
+            ) : (
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                className="h-5 w-5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+              >
+                <path strokeLinecap="round" d="M12 5v14M5 12h14" />
+              </svg>
+            )}
+          </button>
+        )}
       </div>
 
       {createSuccess && (
@@ -1053,7 +1055,7 @@ export function HomeCatsList() {
             Sign in to view the cats list.
           </p>
           <p className="mt-1 text-sm text-[#6d6a66]">
-            Cat records are protected for shelter staff.
+            Cat records are protected for shelter users.
           </p>
         </div>
       )}

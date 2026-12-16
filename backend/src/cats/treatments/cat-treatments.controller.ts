@@ -1,3 +1,4 @@
+import { Staff } from "@/auth/decorators/minimum-role.decorator";
 import {
   Body,
   Controller,
@@ -43,6 +44,8 @@ export class CatTreatmentsController {
     return this.listTreatments.handle(catId, user.isTest);
   }
 
+  @Staff()
+
   @Post(":id/treatments")
   @HttpCode(HttpStatus.CREATED)
   create(
@@ -58,6 +61,8 @@ export class CatTreatmentsController {
     );
   }
 
+  @Staff()
+
   @Patch("treatments/:treatmentId")
   update(
     @Param("treatmentId") treatmentId: string,
@@ -72,6 +77,8 @@ export class CatTreatmentsController {
     );
   }
 
+  @Staff()
+
   @Delete("treatments/:treatmentId")
   @HttpCode(HttpStatus.NO_CONTENT)
   async remove(
@@ -81,6 +88,8 @@ export class CatTreatmentsController {
     await this.deleteTreatment.handle(treatmentId, user.id, user.isTest);
   }
 
+  @Staff()
+
   @Post("treatments/:treatmentId/restore")
   restore(
     @Param("treatmentId") treatmentId: string,
@@ -88,6 +97,8 @@ export class CatTreatmentsController {
   ) {
     return this.restoreTreatment.handle(treatmentId, user.id, user.isTest);
   }
+
+  @Staff()
 
   @Put("treatments/:treatmentId/administrations")
   administration(

@@ -15,13 +15,18 @@ export class CreateUserHandler {
 
   async handle(
     data: CreateUserCommand,
-    actor: { role: "OWNER" | "ADMIN" | "STAFF" },
+    actor: { role: "OWNER" | "ADMIN" | "STAFF" | "VIEWER" },
   ): Promise<{ id: string }> {
     if (!data.password?.trim())
       throw new BadRequestException("Password is required");
     if (typeof data.isTest !== "boolean")
       throw new BadRequestException("Test user marker is required");
-    if (data.role !== "admin" && data.role !== "staff" && data.role !== "owner")
+    if (
+      data.role !== "admin" &&
+      data.role !== "staff" &&
+      data.role !== "owner" &&
+      data.role !== "viewer"
+    )
       throw new BadRequestException("Invalid user role");
     if (data.role === "owner" && actor.role !== "OWNER")
       throw new ForbiddenException("Only Owners can create Owner users");
@@ -39,7 +44,11 @@ export class CreateUserHandler {
         data: {
           email,
           fullName: data.fullName?.trim() || "",
-          role: data.role.toUpperCase() as "OWNER" | "ADMIN" | "STAFF",
+          role: data.role.toUpperCase() as
+            | "OWNER"
+            | "ADMIN"
+            | "STAFF"
+            | "VIEWER",
           status: data.status.toUpperCase() as "ACTIVE" | "INACTIVE",
           passwordHash,
           passwordChangeRequired: true,

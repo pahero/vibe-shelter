@@ -38,6 +38,67 @@ describe("CatTasks", () => {
     ]);
   });
 
+  it("allows a read-only receiver to complete only their own active reminders", async () => {
+    const base = {
+      catId: "cat-1",
+      dueDate: "2030-01-01",
+      completedBy: null,
+      createdAt: "",
+      updatedAt: "",
+    };
+    listTasks.mockResolvedValue([
+      {
+        ...base,
+        id: "own",
+        comment: "Own",
+        receiverIds: ["user-1"],
+        completedAt: null,
+      },
+      {
+        ...base,
+        id: "other",
+        comment: "Other",
+        receiverIds: ["user-2"],
+        completedAt: null,
+      },
+      {
+        ...base,
+        id: "done",
+        comment: "Done",
+        receiverIds: ["user-1"],
+        completedAt: "2030-01-01",
+      },
+    ]);
+    const complete = vi
+      .spyOn(catsApi, "completeTask")
+      .mockResolvedValue({ id: "own" });
+    const reopen = vi.spyOn(catsApi, "reopenTask");
+    render(<CatTasks catId="cat-1" readOnly currentUserId="user-1" />);
+    const own = await screen.findByRole("checkbox", {
+      name: "Complete reminder: Own",
+    });
+    expect(own).toBeEnabled();
+    expect(
+      screen.getByRole("checkbox", { name: "Complete reminder: Other" }),
+    ).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Add reminder" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Edit reminder" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Delete reminder" }),
+    ).toBeNull();
+    fireEvent.click(own);
+    await waitFor(() => expect(complete).toHaveBeenCalledWith("own"));
+    fireEvent.click(screen.getByRole("button", { name: "Completed" }));
+    const done = screen.getByRole("checkbox", {
+      name: "Reopen reminder: Done",
+    });
+    expect(done).toBeDisabled();
+    fireEvent.click(done);
+    expect(reopen).not.toHaveBeenCalled();
+    complete.mockRestore();
+    reopen.mockRestore();
+  });
+
   it("loads the cat's reminders from the cat endpoint and paginates them", async () => {
     listTasks.mockResolvedValue(
       Array.from({ length: 21 }, (_, index) => ({

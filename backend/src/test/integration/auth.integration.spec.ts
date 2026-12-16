@@ -50,6 +50,83 @@ describe("Authentication endpoints", () => {
     await moduleRef?.close();
   });
 
+  it("allows viewers to read and change their password but denies mutations", async () => {
+    const email = `${unique()}@example.com`;
+    const password = "InitialPassword123!";
+    await prisma.user.create({
+      data: {
+        email,
+        role: "VIEWER",
+        fullName: "Viewer",
+        status: "ACTIVE",
+        passwordHash: await bcrypt.hash(password, 10),
+      },
+    });
+    const agent = request.agent(app.getHttpServer());
+    await agent.post("/auth/login").send({ email, password }).expect(200);
+    await agent
+      .get("/auth/me")
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body.role).toBe("viewer");
+      });
+    await agent.get("/api/cats").expect(200);
+    await agent.patch("/auth/me").send({ fullName: "Changed" }).expect(403);
+    await agent.post("/api/cats").send({}).expect(403);
+    await agent.patch("/api/cats/example").send({}).expect(403);
+    await agent.put("/api/cats/example/flight-candidate").send({}).expect(403);
+    await agent.delete("/api/cats/example/flight-candidate").expect(403);
+    await agent.post("/api/flights").send({}).expect(403);
+    await agent.post("/api/cats/example/medical-notes").send({}).expect(403);
+    await agent.post("/api/cats/example/treatments").send({}).expect(403);
+    await agent.post("/api/cats/example/tasks").send({}).expect(403);
+    await agent.post("/api/cats/example/vaccinations").send({}).expect(403);
+    await agent
+      .post("/api/cats/example/parasite-treatments")
+      .send({})
+      .expect(403);
+    await agent.delete("/api/notifications/example").expect(404);
+    await agent.post("/api/locations").send({}).expect(403);
+    await agent.post("/api/cats/archiving-reasons").send({}).expect(403);
+    await agent.post("/admin/users").send({}).expect(403);
+    await agent
+      .post("/auth/change-password")
+      .send({
+        currentPassword: password,
+        newPassword: "ReplacementPassword123!",
+        newPasswordConfirmation: "ReplacementPassword123!",
+      })
+      .expect(201);
+    await agent.post("/auth/token").expect(200);
+    await agent.post("/auth/logout").expect(200);
+  });
+
+  it("allows a viewer to replace a temporary password", async () => {
+    const email = `${unique()}@example.com`;
+    const password = "TemporaryPassword123!";
+    await prisma.user.create({
+      data: {
+        email,
+        fullName: "Viewer",
+        role: "VIEWER",
+        status: "ACTIVE",
+        passwordChangeRequired: true,
+        passwordHash: await bcrypt.hash(password, 10),
+      },
+    });
+    const agent = request.agent(app.getHttpServer());
+    await agent.post("/auth/login").send({ email, password }).expect(200);
+    await agent.post("/api/cats").send({}).expect(403);
+    await agent
+      .post("/auth/replace-temporary-password")
+      .send({
+        newPassword: "ReplacementPassword123!",
+        newPasswordConfirmation: "ReplacementPassword123!",
+      })
+      .expect(201);
+    await agent.get("/api/cats").expect(200);
+  });
+
   it("logs in with a JWT, refreshes it, changes the password, and logs out", async () => {
     const email = `${unique()}@example.com`;
     const oldPassword = "InitialPassword123!";

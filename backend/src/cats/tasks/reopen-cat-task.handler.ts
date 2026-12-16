@@ -15,6 +15,7 @@ export class ReopenCatTaskHandler {
     taskId: string,
     userId: string,
     isTest: boolean,
+    role: Express.User["role"],
   ): Promise<{ id: string }> {
     return runInNewTransaction(this.prisma, async (transaction) => {
       const task = await transaction.catTask.findFirst({
@@ -26,12 +27,14 @@ export class ReopenCatTaskHandler {
         select: { id: true, catId: true, completedAt: true },
       });
       if (!task) throw new NotFoundException("Task not found");
-      const receiver = await transaction.catTaskReceiver.findUnique({
-        where: { taskId_userId: { taskId, userId } },
-        select: { deletedAt: true },
-      });
-      if (!receiver || receiver.deletedAt !== null)
-        throw new NotFoundException("Task receiver not found");
+      if (role !== "ADMIN" && role !== "OWNER") {
+        const receiver = await transaction.catTaskReceiver.findUnique({
+          where: { taskId_userId: { taskId, userId } },
+          select: { deletedAt: true },
+        });
+        if (!receiver || receiver.deletedAt !== null)
+          throw new NotFoundException("Task receiver not found");
+      }
       if (!task.completedAt)
         throw new ConflictException("Task is not completed");
       await transaction.catTask.update({

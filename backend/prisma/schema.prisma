@@ -87,6 +87,7 @@ enum UserRole {
   OWNER
   ADMIN
   STAFF
+  VIEWER
 }
 
 enum LocationStatus {

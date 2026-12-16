@@ -93,6 +93,17 @@ describe("FlightsListClient", () => {
     listCandidates.mockResolvedValue([]);
   });
 
+  it("shows flights without mutation controls in read-only mode", async () => {
+    render(<FlightsListClient readOnly />);
+    expect(await screen.findByText(/CY123/)).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Add flight" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Archive flight" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Delete flight" })).toBeNull();
+    fireEvent.click(screen.getByLabelText("Show inactive flights"));
+    await screen.findByText(/CY123/);
+    expect(screen.queryByRole("button", { name: "Restore flight" })).toBeNull();
+  });
+
   it("shows scheduled flights and links home using only the active flights query", async () => {
     render(<FlightsListClient />);
 

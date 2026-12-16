@@ -18,7 +18,11 @@ import {
 } from "@/lib/api";
 import { FlightCandidatesClient } from "@/components/flight-candidates-client";
 
-export function FlightsListClient() {
+export function FlightsListClient({
+  readOnly = false,
+}: {
+  readOnly?: boolean;
+}) {
   const [flights, setFlights] = useState<FlightListItem[]>([]);
   const [candidates, setCandidates] = useState<FlightCandidate[]>([]);
   const [showDeleted, setShowDeleted] = useState(false);
@@ -114,23 +118,25 @@ export function FlightsListClient() {
           <h1 className="text-2xl font-semibold text-gray-900">
             Scheduled flights
           </h1>
-          <Link
-            href="/flights/new"
-            aria-label="Add flight"
-            title="Add flight"
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#d4c7b4] bg-white/70 text-[#333832] transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d05a2c]"
-          >
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              className="h-5 w-5"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
+          {!readOnly && (
+            <Link
+              href="/flights/new"
+              aria-label="Add flight"
+              title="Add flight"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#d4c7b4] bg-white/70 text-[#333832] transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d05a2c]"
             >
-              <path strokeLinecap="round" d="M12 5v14M5 12h14" />
-            </svg>
-          </Link>
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                className="h-5 w-5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+              >
+                <path strokeLinecap="round" d="M12 5v14M5 12h14" />
+              </svg>
+            </Link>
+          )}
         </div>
         <label className="mt-3 inline-flex items-center gap-2 text-sm text-gray-800">
           <input
@@ -205,30 +211,32 @@ export function FlightsListClient() {
                       <span className="rounded-full bg-[#f1d8c7]/60 px-2 py-1 text-xs font-semibold text-[#514a43]">
                         {flight.deletedAt ? "Deleted" : "Archived"}
                       </span>
-                      <button
-                        type="button"
-                        disabled={restoringFlightId === flight.id}
-                        onClick={() => void restoreFlight(flight.id)}
-                        aria-label={
-                          restoringFlightId === flight.id
-                            ? "Restoring flight"
-                            : "Restore flight"
-                        }
-                        title={
-                          restoringFlightId === flight.id
-                            ? "Restoring flight"
-                            : "Restore flight"
-                        }
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#31734b] text-[#31734b] disabled:opacity-50"
-                      >
-                        <FontAwesomeIcon
-                          icon={faRotateLeft}
-                          aria-hidden="true"
-                        />
-                      </button>
+                      {!readOnly && (
+                        <button
+                          type="button"
+                          disabled={restoringFlightId === flight.id}
+                          onClick={() => void restoreFlight(flight.id)}
+                          aria-label={
+                            restoringFlightId === flight.id
+                              ? "Restoring flight"
+                              : "Restore flight"
+                          }
+                          title={
+                            restoringFlightId === flight.id
+                              ? "Restoring flight"
+                              : "Restore flight"
+                          }
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#31734b] text-[#31734b] disabled:opacity-50"
+                        >
+                          <FontAwesomeIcon
+                            icon={faRotateLeft}
+                            aria-hidden="true"
+                          />
+                        </button>
+                      )}
                     </div>
                   )}
-                  {!showDeleted && (
+                  {!showDeleted && !readOnly && (
                     <div className="flex shrink-0 gap-1">
                       <button
                         type="button"

@@ -7,5 +7,10 @@ export default async function DashboardPage() {
   const requestHeaders = await headers();
   const user = await fetchCurrentUser(requestHeaders.get("cookie") ?? "");
   if (!user) redirect("/login?next=/my-reminders");
-  return <DashboardClient />;
+  return (
+    <DashboardClient
+      readOnly={user.role === "viewer"}
+      currentUserId={user.id}
+    />
+  );
 }

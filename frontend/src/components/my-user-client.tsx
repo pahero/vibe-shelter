@@ -90,47 +90,49 @@ export function MyUserClient({ user }: MyUserClientProps) {
           <p className="mt-1 text-sm text-[#6d6a66]">{user.email}</p>
         )}
 
-        <section className="mt-8">
-          <h2 className="text-lg font-semibold text-gray-900">
-            Changing your name
-          </h2>
-          <form className="mt-4 grid max-w-xl gap-4" onSubmit={submitName}>
-            {nameError && (
-              <p
-                className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm font-medium text-red-800"
-                role="alert"
+        {user.role !== "viewer" && (
+          <section className="mt-8">
+            <h2 className="text-lg font-semibold text-gray-900">
+              Changing your name
+            </h2>
+            <form className="mt-4 grid max-w-xl gap-4" onSubmit={submitName}>
+              {nameError && (
+                <p
+                  className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm font-medium text-red-800"
+                  role="alert"
+                >
+                  {nameError}
+                </p>
+              )}
+              {nameMessage && (
+                <p
+                  className="rounded-lg border border-green-300 bg-green-50 p-3 text-sm font-medium text-green-800"
+                  role="status"
+                >
+                  {nameMessage}
+                </p>
+              )}
+              <label className="grid gap-1 text-sm font-semibold text-[#1f2320]">
+                <span className="inline-flex">
+                  Name <span className="text-red-700">*</span>
+                </span>
+                <input
+                  value={fullName}
+                  onChange={(event) => setFullName(event.target.value)}
+                  required
+                  className="min-h-11 rounded-xl border border-[#d4c7b4] bg-white px-3 font-normal"
+                />
+              </label>
+              <button
+                type="submit"
+                disabled={isSaving}
+                className="inline-flex min-h-10 items-center justify-center rounded-xl bg-[#d05a2c] px-4 text-sm font-semibold text-white transition hover:bg-[#b24a20] disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {nameError}
-              </p>
-            )}
-            {nameMessage && (
-              <p
-                className="rounded-lg border border-green-300 bg-green-50 p-3 text-sm font-medium text-green-800"
-                role="status"
-              >
-                {nameMessage}
-              </p>
-            )}
-            <label className="grid gap-1 text-sm font-semibold text-[#1f2320]">
-              <span className="inline-flex">
-                Name <span className="text-red-700">*</span>
-              </span>
-              <input
-                value={fullName}
-                onChange={(event) => setFullName(event.target.value)}
-                required
-                className="min-h-11 rounded-xl border border-[#d4c7b4] bg-white px-3 font-normal"
-              />
-            </label>
-            <button
-              type="submit"
-              disabled={isSaving}
-              className="inline-flex min-h-10 items-center justify-center rounded-xl bg-[#d05a2c] px-4 text-sm font-semibold text-white transition hover:bg-[#b24a20] disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {isSaving ? "Saving name..." : "Save name"}
-            </button>
-          </form>
-        </section>
+                {isSaving ? "Saving name..." : "Save name"}
+              </button>
+            </form>
+          </section>
+        )}
 
         <section className="mt-8">
           <h2 className="text-lg font-semibold text-gray-900">

@@ -40,7 +40,8 @@ function emptyFlightForm(): FlightInput {
 
 export function FlightsClient({
   standaloneFlightId,
-}: { standaloneFlightId?: string } = {}) {
+  readOnly = false,
+}: { standaloneFlightId?: string; readOnly?: boolean } = {}) {
   const [flights, setFlights] = useState<FlightListItem[]>([]);
   const [deletedFlights, setDeletedFlights] = useState<FlightListItem[]>([]);
   const [cats, setCats] = useState<CatCard[]>([]);
@@ -508,13 +509,15 @@ export function FlightsClient({
                 and audit history.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={startCreate}
-              className="rounded-xl bg-[#d05a2c] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#b24a20]"
-            >
-              Add flight
-            </button>
+            {!readOnly && (
+              <button
+                type="button"
+                onClick={startCreate}
+                className="rounded-xl bg-[#d05a2c] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#b24a20]"
+              >
+                Add flight
+              </button>
+            )}
           </div>
         </>
       )}
@@ -536,7 +539,7 @@ export function FlightsClient({
         </p>
       )}
 
-      {isFormOpen && (
+      {!readOnly && isFormOpen && (
         <form
           onSubmit={saveFlight}
           className="mt-5 rounded-2xl border border-[#d4c7b4] bg-white/60 p-4"
@@ -742,29 +745,31 @@ export function FlightsClient({
                       <span className="rounded-full bg-[#f1d8c7]/60 px-2 py-1 text-xs font-semibold text-[#514a43]">
                         {inactiveFlightStatus}
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => void restoreFlight(selectedFlight.id)}
-                        disabled={flightActionId === selectedFlight.id}
-                        aria-label={
-                          flightActionId === selectedFlight.id
-                            ? "Restoring flight"
-                            : "Restore flight"
-                        }
-                        title={
-                          flightActionId === selectedFlight.id
-                            ? "Restoring flight"
-                            : "Restore flight"
-                        }
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#31734b] text-[#31734b] disabled:opacity-50"
-                      >
-                        <FontAwesomeIcon
-                          icon={faRotateLeft}
-                          aria-hidden="true"
-                        />
-                      </button>
+                      {!readOnly && (
+                        <button
+                          type="button"
+                          onClick={() => void restoreFlight(selectedFlight.id)}
+                          disabled={flightActionId === selectedFlight.id}
+                          aria-label={
+                            flightActionId === selectedFlight.id
+                              ? "Restoring flight"
+                              : "Restore flight"
+                          }
+                          title={
+                            flightActionId === selectedFlight.id
+                              ? "Restoring flight"
+                              : "Restore flight"
+                          }
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#31734b] text-[#31734b] disabled:opacity-50"
+                        >
+                          <FontAwesomeIcon
+                            icon={faRotateLeft}
+                            aria-hidden="true"
+                          />
+                        </button>
+                      )}
                     </div>
-                  ) : (
+                  ) : !readOnly ? (
                     <div className="flex gap-1">
                       <button
                         type="button"
@@ -796,13 +801,14 @@ export function FlightsClient({
                         <FontAwesomeIcon icon={faTrash} />
                       </button>
                     </div>
-                  )}
+                  ) : null}
                 </div>
                 {!isDeletedSelection && (
                   <MediaThumbnailGrid>
                     {sortedPhotos.map((photo) => (
                       <MediaThumbnail
                         key={photo.id}
+                        showMenu={!readOnly}
                         menuOpen={thumbnailPhotoMenuId === photo.id}
                         onMenuOpenChange={(open) =>
                           setThumbnailPhotoMenuId(open ? photo.id : null)
@@ -840,28 +846,30 @@ export function FlightsClient({
                         </button>
                       </MediaThumbnail>
                     ))}
-                    <label
-                      aria-label="Add photos"
-                      title="Add photos"
-                      className="flex h-16 w-16 cursor-pointer items-center justify-center rounded-lg border border-dashed border-[#b24a20] bg-[#fff8ee] text-xl text-[#d05a2c] transition hover:bg-[#f1d8c7]/45 has-disabled:cursor-not-allowed has-disabled:opacity-60"
-                    >
-                      {isUploadingPhotos ? (
-                        "…"
-                      ) : (
-                        <FontAwesomeIcon icon={faPlus} aria-hidden="true" />
-                      )}
-                      <input
-                        type="file"
-                        accept="image/*"
-                        multiple
-                        disabled={isUploadingPhotos}
-                        onChange={(event) => {
-                          void addPhotos(event.target.files);
-                          event.target.value = "";
-                        }}
-                        className="sr-only"
-                      />
-                    </label>
+                    {!readOnly && (
+                      <label
+                        aria-label="Add photos"
+                        title="Add photos"
+                        className="flex h-16 w-16 cursor-pointer items-center justify-center rounded-lg border border-dashed border-[#b24a20] bg-[#fff8ee] text-xl text-[#d05a2c] transition hover:bg-[#f1d8c7]/45 has-disabled:cursor-not-allowed has-disabled:opacity-60"
+                      >
+                        {isUploadingPhotos ? (
+                          "…"
+                        ) : (
+                          <FontAwesomeIcon icon={faPlus} aria-hidden="true" />
+                        )}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          multiple
+                          disabled={isUploadingPhotos}
+                          onChange={(event) => {
+                            void addPhotos(event.target.files);
+                            event.target.value = "";
+                          }}
+                          className="sr-only"
+                        />
+                      </label>
+                    )}
                   </MediaThumbnailGrid>
                 )}
                 {isDeletedSelection && (
@@ -880,36 +888,38 @@ export function FlightsClient({
                         Assigned cats
                       </h2>
                     </div>
-                    <div className="flex gap-2">
-                      <label className="sr-only" htmlFor="flight-cat-select">
-                        Cat to assign
-                      </label>
-                      <SelectWithChevron
-                        id="flight-cat-select"
-                        value={selectedCatId}
-                        onChange={(event) =>
-                          setSelectedCatId(event.target.value)
-                        }
-                        className="min-w-40 rounded-lg border border-[#d4c7b4] bg-white px-3 py-2 text-sm"
-                      >
-                        <option value="">Select a cat</option>
-                        {availableCats.map((cat) => (
-                          <option key={cat.id} value={cat.id}>
-                            {cat.name}
-                          </option>
-                        ))}
-                      </SelectWithChevron>
-                      <button
-                        type="button"
-                        disabled={
-                          !selectedCatId || assignmentActionId === "new"
-                        }
-                        onClick={() => void assignCat()}
-                        className="rounded-lg bg-[#d05a2c] px-3 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
-                      >
-                        Assign
-                      </button>
-                    </div>
+                    {!readOnly && (
+                      <div className="flex gap-2">
+                        <label className="sr-only" htmlFor="flight-cat-select">
+                          Cat to assign
+                        </label>
+                        <SelectWithChevron
+                          id="flight-cat-select"
+                          value={selectedCatId}
+                          onChange={(event) =>
+                            setSelectedCatId(event.target.value)
+                          }
+                          className="min-w-40 rounded-lg border border-[#d4c7b4] bg-white px-3 py-2 text-sm"
+                        >
+                          <option value="">Select a cat</option>
+                          {availableCats.map((cat) => (
+                            <option key={cat.id} value={cat.id}>
+                              {cat.name}
+                            </option>
+                          ))}
+                        </SelectWithChevron>
+                        <button
+                          type="button"
+                          disabled={
+                            !selectedCatId || assignmentActionId === "new"
+                          }
+                          onClick={() => void assignCat()}
+                          className="rounded-lg bg-[#d05a2c] px-3 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          Assign
+                        </button>
+                      </div>
+                    )}
                   </div>
                   {selectedFlight.cats.length === 0 ? (
                     <p className="p-5 text-sm text-[#6d6a66]">
@@ -929,9 +939,11 @@ export function FlightsClient({
                             <th scope="col" className="px-3 py-3 text-center">
                               Traces
                             </th>
-                            <th scope="col" className="px-3 py-3 text-right">
-                              Actions
-                            </th>
+                            {!readOnly && (
+                              <th scope="col" className="px-3 py-3 text-right">
+                                Actions
+                              </th>
+                            )}
                           </tr>
                         </thead>
                         <tbody>
@@ -962,15 +974,17 @@ export function FlightsClient({
                                   aria-label={`F2F done for ${assignment.cat.name}`}
                                   checked={assignment.f2fDone}
                                   disabled={
+                                    readOnly ||
                                     assignmentActionId ===
-                                    assignment.assignmentId
+                                      assignment.assignmentId
                                   }
-                                  onChange={(event) =>
-                                    void updateAssignment(
-                                      assignment.assignmentId,
-                                      { f2fDone: event.target.checked },
-                                    )
-                                  }
+                                  onChange={(event) => {
+                                    if (!readOnly)
+                                      void updateAssignment(
+                                        assignment.assignmentId,
+                                        { f2fDone: event.target.checked },
+                                      );
+                                  }}
                                   className="h-4 w-4 rounded border-[#d4c7b4] accent-[#d05a2c]"
                                 />
                               </td>
@@ -980,39 +994,43 @@ export function FlightsClient({
                                   aria-label={`Traces done for ${assignment.cat.name}`}
                                   checked={assignment.tracesDone}
                                   disabled={
+                                    readOnly ||
                                     assignmentActionId ===
-                                    assignment.assignmentId
+                                      assignment.assignmentId
                                   }
-                                  onChange={(event) =>
-                                    void updateAssignment(
-                                      assignment.assignmentId,
-                                      { tracesDone: event.target.checked },
-                                    )
-                                  }
+                                  onChange={(event) => {
+                                    if (!readOnly)
+                                      void updateAssignment(
+                                        assignment.assignmentId,
+                                        { tracesDone: event.target.checked },
+                                      );
+                                  }}
                                   className="h-4 w-4 rounded border-[#d4c7b4] accent-[#d05a2c]"
                                 />
                               </td>
-                              <td className="px-3 py-px text-right">
-                                <div className="flex justify-end">
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      void removeAssignment(
-                                        assignment.assignmentId,
-                                      )
-                                    }
-                                    disabled={
-                                      assignmentActionId ===
-                                      assignment.assignmentId
-                                    }
-                                    aria-label={`Remove ${assignment.cat.name} from flight`}
-                                    title={`Remove ${assignment.cat.name} from flight`}
-                                    className="rounded-md p-2 text-red-700 hover:bg-red-50 disabled:opacity-50"
-                                  >
-                                    <FontAwesomeIcon icon={faTrash} />
-                                  </button>
-                                </div>
-                              </td>
+                              {!readOnly && (
+                                <td className="px-3 py-px text-right">
+                                  <div className="flex justify-end">
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        void removeAssignment(
+                                          assignment.assignmentId,
+                                        )
+                                      }
+                                      disabled={
+                                        assignmentActionId ===
+                                        assignment.assignmentId
+                                      }
+                                      aria-label={`Remove ${assignment.cat.name} from flight`}
+                                      title={`Remove ${assignment.cat.name} from flight`}
+                                      className="rounded-md p-2 text-red-700 hover:bg-red-50 disabled:opacity-50"
+                                    >
+                                      <FontAwesomeIcon icon={faTrash} />
+                                    </button>
+                                  </div>
+                                </td>
+                              )}
                             </tr>
                           ))}
                         </tbody>
@@ -1137,33 +1155,37 @@ export function FlightsClient({
             {expandedPhotoIndex + 1} / {sortedPhotos.length}
           </div>
           <div className="absolute right-4 top-4 z-30 flex items-start gap-2">
-            <ContextMenu
-              open={isPhotoMenuOpen}
-              onOpenChange={setIsPhotoMenuOpen}
-              menuLabel="Flight photo actions"
-              className="absolute right-0 z-20 mt-2 w-44 overflow-hidden rounded-2xl border border-white/20 bg-[#fff8ee] p-2 shadow-2xl"
-              trigger={
+            {!readOnly && (
+              <ContextMenu
+                open={isPhotoMenuOpen}
+                onOpenChange={setIsPhotoMenuOpen}
+                menuLabel="Flight photo actions"
+                className="absolute right-0 z-20 mt-2 w-44 overflow-hidden rounded-2xl border border-white/20 bg-[#fff8ee] p-2 shadow-2xl"
+                trigger={
+                  <button
+                    type="button"
+                    onClick={() => setIsPhotoMenuOpen((isOpen) => !isOpen)}
+                    aria-expanded={isPhotoMenuOpen}
+                    aria-label="Flight photo actions"
+                    title="Flight photo actions"
+                    className="rounded-full border border-white/30 bg-white/10 px-4 py-2 text-sm font-semibold text-white transition hover:bg-white/20"
+                  >
+                    Actions
+                  </button>
+                }
+              >
                 <button
                   type="button"
-                  onClick={() => setIsPhotoMenuOpen((isOpen) => !isOpen)}
-                  aria-expanded={isPhotoMenuOpen}
-                  aria-label="Flight photo actions"
-                  title="Flight photo actions"
-                  className="rounded-full border border-white/30 bg-white/10 px-4 py-2 text-sm font-semibold text-white transition hover:bg-white/20"
+                  onClick={() => void removePhoto(expandedPhoto.id)}
+                  disabled={photoActionId === expandedPhoto.id}
+                  className="block w-full rounded-xl px-3 py-2 text-left text-sm font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-50"
                 >
-                  Actions
+                  {photoActionId === expandedPhoto.id
+                    ? "Deleting..."
+                    : "Delete"}
                 </button>
-              }
-            >
-              <button
-                type="button"
-                onClick={() => void removePhoto(expandedPhoto.id)}
-                disabled={photoActionId === expandedPhoto.id}
-                className="block w-full rounded-xl px-3 py-2 text-left text-sm font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-50"
-              >
-                {photoActionId === expandedPhoto.id ? "Deleting..." : "Delete"}
-              </button>
-            </ContextMenu>
+              </ContextMenu>
+            )}
             <button
               type="button"
               onClick={() => {

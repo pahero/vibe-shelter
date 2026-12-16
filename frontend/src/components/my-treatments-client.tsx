@@ -16,7 +16,11 @@ type FavoriteCat = {
   treatments: CatTreatment[];
 };
 
-export function MyTreatmentsClient() {
+export function MyTreatmentsClient({
+  readOnly = false,
+}: {
+  readOnly?: boolean;
+}) {
   const [cats, setCats] = useState<FavoriteCat[]>([]);
   const [activeCatId, setActiveCatId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -145,6 +149,7 @@ export function MyTreatmentsClient() {
                   endDate={today}
                   onToggle={toggleAdministration}
                   actionKey={actionKey}
+                  readOnly={readOnly}
                 />
               </section>
             )}

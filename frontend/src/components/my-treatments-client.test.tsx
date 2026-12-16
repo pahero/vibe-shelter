@@ -31,6 +31,23 @@ const treatment = (id: string, today: string): CatTreatment => ({
 afterEach(() => vi.restoreAllMocks());
 
 describe("MyTreatmentsClient", () => {
+  it("disables dose changes in read-only mode", async () => {
+    const today = new Date().toISOString().slice(0, 10);
+    vi.spyOn(catsApi, "listFavoriteCatsWithActiveTreatments").mockResolvedValue(
+      [{ id: "cat-1", name: "Cat", nameNumber: 1, updatedAt: today }],
+    );
+    vi.spyOn(catsApi, "listTreatments").mockResolvedValue([
+      treatment("treatment-1", today),
+    ]);
+    const setAdministration = vi.spyOn(catsApi, "setTreatmentAdministration");
+    render(<MyTreatmentsClient readOnly />);
+    const checkbox = await screen.findByRole("checkbox", {
+      name: `Medicine ${today} dose 1`,
+    });
+    expect(checkbox).toBeDisabled();
+    fireEvent.click(checkbox);
+    expect(setAdministration).not.toHaveBeenCalled();
+  });
   it("labels twice-daily medication columns am and pm", () => {
     const date = "2026-12-13";
     render(

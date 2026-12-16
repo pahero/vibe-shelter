@@ -71,7 +71,7 @@ import {
 import { TAG_COLOR_OPTIONS, tagChipStyle } from "@/lib/tag-colors";
 import { ApiErrorHandler, formatDate, formatDateShort } from "@/lib/utils";
 import { isSupportedGalleryUpload } from "@/lib/gallery-media";
-import { authenticatedFetch, BACKEND_URL } from "@/lib/backend";
+import { authenticatedFetch, BACKEND_URL, type AuthUser } from "@/lib/backend";
 
 function isImageDocument(document: CatDocument): boolean {
   return ["jpg", "jpeg", "png"].includes(
@@ -279,7 +279,9 @@ export default function CatProfilePage() {
   const [isFlightCandidate, setIsFlightCandidate] = useState(false);
   const [isSectionMenuOpen, setIsSectionMenuOpen] = useState(false);
   const [selectedSection, setSelectedSection] = useState<string>("profile");
-  const [isOwner, setIsOwner] = useState(false);
+  const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
+  const role = currentUser?.role;
+  const canEdit = role === "staff" || role === "admin" || role === "owner";
   const [trelloUrlDraft, setTrelloUrlDraft] = useState("");
   const [isSavingTrelloUrl, setIsSavingTrelloUrl] = useState(false);
   const [trelloUrlError, setTrelloUrlError] = useState<string | null>(null);
@@ -289,12 +291,12 @@ export default function CatProfilePage() {
   useEffect(() => {
     authenticatedFetch(`${BACKEND_URL}/auth/me`)
       .then(async (response) => {
-        if (response.ok)
-          setIsOwner(
-            ((await response.json()) as { role?: string }).role === "owner",
-          );
+        if (response.ok) {
+          const user = (await response.json()) as AuthUser;
+          setCurrentUser(user);
+        }
       })
-      .catch(() => setIsOwner(false));
+      .catch(() => setCurrentUser(null));
   }, []);
 
   useEffect(() => {
@@ -1407,33 +1409,37 @@ export default function CatProfilePage() {
                             >
                               Download
                             </a>
-                            <button
-                              type="button"
-                              onClick={() => void handleDeletePhoto(photo.id)}
-                              disabled={removingPhotoId === photo.id}
-                              className="block w-full rounded-lg px-3 py-2 text-left text-sm font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-50"
-                            >
-                              {removingPhotoId === photo.id
-                                ? "Deleting..."
-                                : "Delete"}
-                            </button>
+                            {canEdit && (
+                              <button
+                                type="button"
+                                onClick={() => void handleDeletePhoto(photo.id)}
+                                disabled={removingPhotoId === photo.id}
+                                className="block w-full rounded-lg px-3 py-2 text-left text-sm font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-50"
+                              >
+                                {removingPhotoId === photo.id
+                                  ? "Deleting..."
+                                  : "Delete"}
+                              </button>
+                            )}
                           </MediaThumbnail>
                         ))}
-                        <label
-                          className="flex h-16 w-16 cursor-pointer items-center justify-center rounded-lg border border-dashed border-[#d05a2c]/45 bg-[#d05a2c]/10 text-2xl font-semibold text-[#b24a20] transition hover:bg-[#d05a2c]/20 has-disabled:cursor-not-allowed has-disabled:opacity-60"
-                          aria-label="Add photo or video"
-                          title="Add photo or video"
-                        >
-                          {isUploadingPhoto ? "..." : "+"}
-                          <input
-                            type="file"
-                            accept="image/*,.jpg,.jpeg,video/mp4,video/webm,.mp4,.webm"
-                            multiple
-                            disabled={isUploadingPhoto}
-                            onChange={handlePhotoChange}
-                            className="sr-only"
-                          />
-                        </label>
+                        {canEdit && (
+                          <label
+                            className="flex h-16 w-16 cursor-pointer items-center justify-center rounded-lg border border-dashed border-[#d05a2c]/45 bg-[#d05a2c]/10 text-2xl font-semibold text-[#b24a20] transition hover:bg-[#d05a2c]/20 has-disabled:cursor-not-allowed has-disabled:opacity-60"
+                            aria-label="Add photo or video"
+                            title="Add photo or video"
+                          >
+                            {isUploadingPhoto ? "..." : "+"}
+                            <input
+                              type="file"
+                              accept="image/*,.jpg,.jpeg,video/mp4,video/webm,.mp4,.webm"
+                              multiple
+                              disabled={isUploadingPhoto}
+                              onChange={handlePhotoChange}
+                              className="sr-only"
+                            />
+                          </label>
+                        )}
                       </MediaThumbnailGrid>
                     )}
 
@@ -1457,25 +1463,30 @@ export default function CatProfilePage() {
                           PDF, JPEG, or PNG files
                         </p>
                       </div>
-                      <label
-                        aria-label="Upload document or image"
-                        title="Upload document or image"
-                        className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-[#b24a20] bg-[#d05a2c] text-xl font-semibold leading-none text-white transition hover:bg-[#b24a20] has-disabled:cursor-not-allowed has-disabled:opacity-60"
-                      >
-                        {isUploadingDocument ? (
-                          "…"
-                        ) : (
-                          <FontAwesomeIcon icon={faPlus} className="text-sm" />
-                        )}
-                        <input
-                          type="file"
-                          accept="application/pdf,.pdf,image/*"
-                          multiple
-                          disabled={isUploadingDocument}
-                          onChange={handleDocumentChange}
-                          className="sr-only"
-                        />
-                      </label>
+                      {canEdit && (
+                        <label
+                          aria-label="Upload document or image"
+                          title="Upload document or image"
+                          className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-[#b24a20] bg-[#d05a2c] text-xl font-semibold leading-none text-white transition hover:bg-[#b24a20] has-disabled:cursor-not-allowed has-disabled:opacity-60"
+                        >
+                          {isUploadingDocument ? (
+                            "…"
+                          ) : (
+                            <FontAwesomeIcon
+                              icon={faPlus}
+                              className="text-sm"
+                            />
+                          )}
+                          <input
+                            type="file"
+                            accept="application/pdf,.pdf,image/*"
+                            multiple
+                            disabled={isUploadingDocument}
+                            onChange={handleDocumentChange}
+                            className="sr-only"
+                          />
+                        </label>
+                      )}
                     </div>
                     {isLoadingDocuments && (
                       <p className="mt-4 text-sm text-[#6d6a66]">
@@ -1526,18 +1537,20 @@ export default function CatProfilePage() {
                             >
                               Download
                             </a>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                void handleDeleteDocument(document.id)
-                              }
-                              disabled={removingDocumentId === document.id}
-                              className="block w-full rounded-lg px-3 py-2 text-left text-sm font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-50"
-                            >
-                              {removingDocumentId === document.id
-                                ? "Deleting..."
-                                : "Delete"}
-                            </button>
+                            {canEdit && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void handleDeleteDocument(document.id)
+                                }
+                                disabled={removingDocumentId === document.id}
+                                className="block w-full rounded-lg px-3 py-2 text-left text-sm font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-50"
+                              >
+                                {removingDocumentId === document.id
+                                  ? "Deleting..."
+                                  : "Delete"}
+                              </button>
+                            )}
                           </MediaThumbnail>
                         ))}
                       </MediaThumbnailGrid>
@@ -1573,16 +1586,20 @@ export default function CatProfilePage() {
                             >
                               <FontAwesomeIcon icon={faDownload} />
                             </a>
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteDocument(document.id)}
-                              disabled={removingDocumentId === document.id}
-                              aria-label="Delete document"
-                              title="Delete document"
-                              className="shrink-0 rounded-lg p-2 text-red-700 transition hover:bg-red-100 disabled:opacity-50"
-                            >
-                              <FontAwesomeIcon icon={faTrash} />
-                            </button>
+                            {canEdit && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleDeleteDocument(document.id)
+                                }
+                                disabled={removingDocumentId === document.id}
+                                aria-label="Delete document"
+                                title="Delete document"
+                                className="shrink-0 rounded-lg p-2 text-red-700 transition hover:bg-red-100 disabled:opacity-50"
+                              >
+                                <FontAwesomeIcon icon={faTrash} />
+                              </button>
+                            )}
                           </li>
                         ))}
                       </ul>
@@ -1603,7 +1620,7 @@ export default function CatProfilePage() {
                     <h2 className="font-mono text-xs uppercase tracking-[0.18em] text-[#d05a2c]">
                       Cat profile
                     </h2>
-                    {!isEditingDetails && (
+                    {canEdit && !isEditingDetails && (
                       <div className="flex items-center gap-2">
                         {cat.archivingReasonId ? (
                           <button
@@ -1679,7 +1696,7 @@ export default function CatProfilePage() {
                           No Trello card linked
                         </span>
                       )}
-                      {isOwner && (
+                      {role === "owner" && (
                         <div className="mt-2 flex gap-2">
                           <input
                             aria-label="Trello card URL"
@@ -1806,30 +1823,35 @@ export default function CatProfilePage() {
                           className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold text-gray-900"
                         >
                           {tag.name}
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveTag(tag.id)}
-                            disabled={removingTagId === tag.id}
-                            className="text-gray-700 transition hover:text-red-700 disabled:opacity-50"
-                            aria-label={`Remove ${tag.name} tag`}
-                          >
-                            ×
-                          </button>
+                          {canEdit && (
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveTag(tag.id)}
+                              disabled={removingTagId === tag.id}
+                              className="text-gray-700 transition hover:text-red-700 disabled:opacity-50"
+                              aria-label={`Remove ${tag.name} tag`}
+                              title={`Remove ${tag.name} tag`}
+                            >
+                              ×
+                            </button>
+                          )}
                         </span>
                       ))}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsTagPickerOpen((isOpen) => !isOpen);
-                          setTagError(null);
-                        }}
-                        aria-label="Add tag"
-                        title="Add tag"
-                        className="inline-flex items-center justify-center rounded-full border border-dashed border-[#d05a2c]/45 bg-[#d05a2c]/10 px-2.5 py-1 text-xs font-semibold text-[#b24a20] transition hover:bg-[#d05a2c]/20"
-                      >
-                        + tag
-                      </button>
-                      {isTagPickerOpen && (
+                      {canEdit && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsTagPickerOpen((isOpen) => !isOpen);
+                            setTagError(null);
+                          }}
+                          aria-label="Add tag"
+                          title="Add tag"
+                          className="inline-flex items-center justify-center rounded-full border border-dashed border-[#d05a2c]/45 bg-[#d05a2c]/10 px-2.5 py-1 text-xs font-semibold text-[#b24a20] transition hover:bg-[#d05a2c]/20"
+                        >
+                          + tag
+                        </button>
+                      )}
+                      {canEdit && isTagPickerOpen && (
                         <div className="absolute left-0 right-0 top-full z-20 mt-2 rounded-2xl border border-[#d4c7b4] bg-[#fff8ee] p-3 shadow-lg">
                           {tagsToAdd.length > 0 && (
                             <div className="flex max-h-28 flex-wrap gap-1.5 overflow-auto">
@@ -2568,6 +2590,8 @@ export default function CatProfilePage() {
               <div id="tasks">
                 <CatTasks
                   catId={cat.id}
+                  readOnly={!canEdit}
+                  currentUserId={currentUser?.id}
                   currentLocationId={cat.currentLocationId}
                   onChanged={refreshHistory}
                 />
@@ -2579,23 +2603,33 @@ export default function CatProfilePage() {
                   catId={cat.id}
                   onChanged={refreshHistory}
                   refreshVersion={treatmentRefreshVersion}
+                  readOnly={!canEdit}
                 />
               </div>
             )}
             {selectedSection === "medical-notes" && (
               <div id="medical-notes">
-                <CatMedicalNotes catId={cat.id} onChanged={refreshHistory} />
+                <CatMedicalNotes
+                  catId={cat.id}
+                  onChanged={refreshHistory}
+                  readOnly={!canEdit}
+                />
               </div>
             )}
             {selectedSection === "vaccinations" && (
               <div id="vaccinations">
-                <CatVaccinations catId={cat.id} onChanged={refreshHistory} />
+                <CatVaccinations
+                  catId={cat.id}
+                  onChanged={refreshHistory}
+                  readOnly={!canEdit}
+                />
               </div>
             )}
             {selectedSection === "parasite-treatments" && (
               <div id="parasite-treatments">
                 <CatParasiteTreatments
                   catId={cat.id}
+                  readOnly={!canEdit}
                   onChanged={refreshHistory}
                 />
               </div>
@@ -2609,13 +2643,13 @@ export default function CatProfilePage() {
                     setIsWeightFormOpen(false);
                     setIsWeightExpanded((current) => !current);
                   }}
-                  onAdd={() => setIsWeightFormOpen(true)}
+                  onAdd={canEdit ? () => setIsWeightFormOpen(true) : undefined}
                   addLabel="Add weight"
                 />
 
                 {isWeightExpanded && (
                   <>
-                    {isWeightFormOpen && (
+                    {canEdit && isWeightFormOpen && (
                       <form
                         onSubmit={handleWeightSubmit}
                         className="mt-3 grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] md:items-end"
@@ -2729,9 +2763,11 @@ export default function CatProfilePage() {
                                 <th className="px-4 py-3 font-mono text-xs uppercase tracking-[0.1em]">
                                   Weight
                                 </th>
-                                <th className="px-4 py-3 text-right font-mono text-xs uppercase tracking-[0.1em]">
-                                  Actions
-                                </th>
+                                {canEdit && (
+                                  <th className="px-4 py-3 text-right font-mono text-xs uppercase tracking-[0.1em]">
+                                    Actions
+                                  </th>
+                                )}
                               </tr>
                             </thead>
                             <tbody className="divide-y divide-[#d4c7b4]">
@@ -2743,20 +2779,24 @@ export default function CatProfilePage() {
                                   <td className="px-4 py-3 text-gray-700">
                                     {weight.weightKg.toFixed(2)} kg
                                   </td>
-                                  <td className="px-4 py-3 text-right">
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        handleRemoveWeight(weight.id)
-                                      }
-                                      disabled={removingWeightId === weight.id}
-                                      aria-label="Delete weight"
-                                      title="Delete weight"
-                                      className="rounded-lg border border-red-300 bg-red-50 p-2 text-xs text-red-700 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50"
-                                    >
-                                      <FontAwesomeIcon icon={faTrash} />
-                                    </button>
-                                  </td>
+                                  {canEdit && (
+                                    <td className="px-4 py-3 text-right">
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          handleRemoveWeight(weight.id)
+                                        }
+                                        disabled={
+                                          removingWeightId === weight.id
+                                        }
+                                        aria-label="Delete weight"
+                                        title="Delete weight"
+                                        className="rounded-lg border border-red-300 bg-red-50 p-2 text-xs text-red-700 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50"
+                                      >
+                                        <FontAwesomeIcon icon={faTrash} />
+                                      </button>
+                                    </td>
+                                  )}
                                 </tr>
                               ))}
                             </tbody>
@@ -2901,7 +2941,8 @@ export default function CatProfilePage() {
                 >
                   Download
                 </a>
-                {expandedPhoto.isPrimary &&
+                {canEdit &&
+                  expandedPhoto.isPrimary &&
                   expandedPhoto.mediaType !== "video" && (
                     <button
                       type="button"
@@ -2916,7 +2957,7 @@ export default function CatProfilePage() {
                         : "Adjust photo frame"}
                     </button>
                   )}
-                {!expandedPhoto.isPrimary && (
+                {canEdit && !expandedPhoto.isPrimary && (
                   <button
                     type="button"
                     onClick={() => handleSetPrimaryPhoto(expandedPhoto.id)}
@@ -2928,16 +2969,18 @@ export default function CatProfilePage() {
                       : "Make primary"}
                   </button>
                 )}
-                <button
-                  type="button"
-                  onClick={() => handleDeletePhoto(expandedPhoto.id)}
-                  disabled={removingPhotoId === expandedPhoto.id}
-                  className="block w-full rounded-xl px-3 py-2 text-left text-sm font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-50"
-                >
-                  {removingPhotoId === expandedPhoto.id
-                    ? "Deleting..."
-                    : "Delete"}
-                </button>
+                {canEdit && (
+                  <button
+                    type="button"
+                    onClick={() => handleDeletePhoto(expandedPhoto.id)}
+                    disabled={removingPhotoId === expandedPhoto.id}
+                    className="block w-full rounded-xl px-3 py-2 text-left text-sm font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-50"
+                  >
+                    {removingPhotoId === expandedPhoto.id
+                      ? "Deleting..."
+                      : "Delete"}
+                  </button>
+                )}
               </ContextMenu>
               <button
                 type="button"
@@ -3159,16 +3202,20 @@ export default function CatProfilePage() {
                 >
                   Download
                 </a>
-                <button
-                  type="button"
-                  onClick={() => handleDeleteDocument(expandedImageDocument.id)}
-                  disabled={removingDocumentId === expandedImageDocument.id}
-                  className="block w-full rounded-xl px-3 py-2 text-left text-sm font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-50"
-                >
-                  {removingDocumentId === expandedImageDocument.id
-                    ? "Deleting..."
-                    : "Delete"}
-                </button>
+                {canEdit && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleDeleteDocument(expandedImageDocument.id)
+                    }
+                    disabled={removingDocumentId === expandedImageDocument.id}
+                    className="block w-full rounded-xl px-3 py-2 text-left text-sm font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-50"
+                  >
+                    {removingDocumentId === expandedImageDocument.id
+                      ? "Deleting..."
+                      : "Delete"}
+                  </button>
+                )}
               </ContextMenu>
               <button
                 type="button"

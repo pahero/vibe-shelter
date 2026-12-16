@@ -46,12 +46,13 @@ describe("SendDueTaskNotificationsHandler", () => {
     });
   });
 
-  it("sends overdue task notifications and records the task sent time", async () => {
+  it("sends overdue task notifications to viewer receivers and records the task sent time", async () => {
     await runInTestTransaction(async (transaction) => {
       const receiver = await transaction.user.create({
         data: {
           fullName: "Test User",
           email: `${Date.now()}-receiver@example.com`,
+          role: "VIEWER",
         },
       });
       const cat = await transaction.cat.create({
@@ -70,14 +71,18 @@ describe("SendDueTaskNotificationsHandler", () => {
       await transaction.catTaskReceiver.create({
         data: { taskId: task.id, userId: receiver.id },
       });
+      const recipients: string[] = [];
       const handler = new SendDueTaskNotificationsHandler(
         transaction as PrismaService,
         {
-          sendToUser: async () => undefined,
+          sendToUser: async (userId: string) => {
+            recipients.push(userId);
+          },
         } as unknown as PushNotificationService,
       );
 
       await handler.handle(new Date("2020-01-02T00:00:00.000Z"));
+      expect(recipients).toContain(receiver.id);
 
       await expect(
         transaction.taskNotification.findUniqueOrThrow({

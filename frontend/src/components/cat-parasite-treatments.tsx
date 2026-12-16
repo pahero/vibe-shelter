@@ -29,9 +29,11 @@ const emptyTreatment = (): ParasiteTreatmentInput => ({
 export function CatParasiteTreatments({
   catId,
   onChanged,
+  readOnly = false,
 }: {
   catId: string;
   onChanged?: () => Promise<void>;
+  readOnly?: boolean;
 }) {
   const [items, setItems] = useState<CatParasiteTreatment[]>([]);
   const [form, setForm] = useState<ParasiteTreatmentInput>(emptyTreatment);
@@ -133,7 +135,7 @@ export function CatParasiteTreatments({
           if (expanded) reset();
           setExpanded((value) => !value);
         }}
-        onAdd={add}
+        onAdd={readOnly ? undefined : add}
         addLabel="Add parasite treatment"
       />
       {expanded && (
@@ -259,27 +261,29 @@ export function CatParasiteTreatments({
                       : ""}
                   </p>
                 </div>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => edit(item)}
-                    aria-label={`Edit ${item.productName}`}
-                    title={`Edit ${item.productName}`}
-                    className="rounded-md p-2 text-gray-700 hover:bg-gray-100"
-                  >
-                    <FontAwesomeIcon icon={faPen} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void remove(item.id)}
-                    disabled={actionId === item.id}
-                    aria-label={`Delete ${item.productName}`}
-                    title={`Delete ${item.productName}`}
-                    className="rounded-md p-2 text-red-700 hover:bg-red-50 disabled:opacity-50"
-                  >
-                    <FontAwesomeIcon icon={faTrash} />
-                  </button>
-                </div>
+                {!readOnly && (
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => edit(item)}
+                      aria-label={`Edit ${item.productName}`}
+                      title={`Edit ${item.productName}`}
+                      className="rounded-md p-2 text-gray-700 hover:bg-gray-100"
+                    >
+                      <FontAwesomeIcon icon={faPen} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void remove(item.id)}
+                      disabled={actionId === item.id}
+                      aria-label={`Delete ${item.productName}`}
+                      title={`Delete ${item.productName}`}
+                      className="rounded-md p-2 text-red-700 hover:bg-red-50 disabled:opacity-50"
+                    >
+                      <FontAwesomeIcon icon={faTrash} />
+                    </button>
+                  </div>
+                )}
               </li>
             ))}
           </ol>

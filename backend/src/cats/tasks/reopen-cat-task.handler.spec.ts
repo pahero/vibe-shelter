@@ -3,6 +3,50 @@ import { runInTestTransaction } from "../../test-utils/test-db";
 import { ReopenCatTaskHandler } from "./reopen-cat-task.handler";
 
 describe("ReopenCatTaskHandler", () => {
+  it.each(["ADMIN", "OWNER"] as const)(
+    "allows %s to reopen another user's task",
+    async (role) => {
+      await runInTestTransaction(async (db) => {
+        const actor = await db.user.create({
+          data: {
+            fullName: "Admin",
+            email: `${crypto.randomUUID()}@example.com`,
+            role,
+          },
+        });
+        const cat = await db.cat.create({
+          data: {
+            name: "Cat",
+            currentLocation: { create: { name: "Location" } },
+          },
+        });
+        const task = await db.catTask.create({
+          data: {
+            catId: cat.id,
+            comment: "Task",
+            dueDate: new Date(),
+            completedAt: new Date(),
+          },
+        });
+        await expect(
+          new ReopenCatTaskHandler(db as PrismaService).handle(
+            task.id,
+            actor.id,
+            false,
+            role,
+          ),
+        ).resolves.toEqual({ id: task.id });
+        expect(
+          await db.catTask.findUniqueOrThrow({ where: { id: task.id } }),
+        ).toMatchObject({ completedAt: null, completedByUserId: null });
+        expect(
+          await db.auditEvent.findFirstOrThrow({
+            where: { taskId: task.id, eventType: "task_reopened" },
+          }),
+        ).toMatchObject({ actorUserId: actor.id });
+      });
+    },
+  );
   it("reopens a receiver's completed task and audits it", async () => {
     await runInTestTransaction(async (db) => {
       const user = await db.user.create({
@@ -29,7 +73,7 @@ describe("ReopenCatTaskHandler", () => {
         },
       });
       const handler = new ReopenCatTaskHandler(db as PrismaService);
-      expect(await handler.handle(task.id, user.id, false)).toEqual({
+      expect(await handler.handle(task.id, user.id, false, "STAFF")).toEqual({
         id: task.id,
       });
       const updated = await db.catTask.findUniqueOrThrow({
@@ -98,6 +142,7 @@ describe("ReopenCatTaskHandler", () => {
           scenario === "missing" ? "missing" : task.id,
           user.id,
           false,
+          "STAFF",
         ),
       ).rejects.toThrow(
         scenario === "active"

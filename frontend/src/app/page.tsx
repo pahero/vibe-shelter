@@ -13,7 +13,7 @@ export default async function Home() {
       <HomeHeader user={user} />
       <main className="w-full flex-1 pt-6">
         <div className="mx-auto w-full max-w-6xl">
-          <HomeCatsList />
+          <HomeCatsList readOnly={user?.role === "viewer"} />
         </div>
       </main>
     </div>

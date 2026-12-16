@@ -7,5 +7,5 @@ export default async function MyTreatmentsPage() {
   const requestHeaders = await headers();
   const user = await fetchCurrentUser(requestHeaders.get("cookie") ?? "");
   if (!user) redirect("/login?next=/my-treatments");
-  return <MyTreatmentsClient />;
+  return <MyTreatmentsClient readOnly={user.role === "viewer"} />;
 }
