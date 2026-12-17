@@ -1,3 +1,4 @@
+import { Admin } from "@/auth/decorators/minimum-role.decorator";
 import {
   Body,
   Controller,
@@ -10,7 +11,7 @@ import {
   Post,
   UseGuards,
 } from "@nestjs/common";
-import { AdminRoleGuard, CurrentUser, JwtAuthGuard } from "../../auth";
+import { CurrentUser, JwtAuthGuard } from "../../auth";
 import {
   CreateCatArchivingReasonDto,
   DeleteCatArchivingReasonDto,
@@ -46,7 +47,7 @@ export class ArchivingReasonsController {
   }
 
   @Post()
-  @UseGuards(AdminRoleGuard)
+  @Admin()
   async create(
     @Body() dto: CreateCatArchivingReasonDto,
     @CurrentUser() user: AuthenticatedUser,
@@ -55,7 +56,7 @@ export class ArchivingReasonsController {
   }
 
   @Patch(":id")
-  @UseGuards(AdminRoleGuard)
+  @Admin()
   async update(
     @Param("id") id: string,
     @Body() dto: UpdateCatArchivingReasonDto,
@@ -65,7 +66,7 @@ export class ArchivingReasonsController {
   }
 
   @Delete(":id")
-  @UseGuards(AdminRoleGuard)
+  @Admin()
   @HttpCode(HttpStatus.NO_CONTENT)
   async delete(
     @Param("id") id: string,

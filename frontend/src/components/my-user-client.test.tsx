@@ -43,4 +43,21 @@ describe("MyUserClient", () => {
       "Name updated successfully.",
     );
   });
+
+  it("keeps password changes available but hides name editing for viewers", () => {
+    render(
+      <MyUserClient
+        user={{
+          id: "viewer-1",
+          email: "viewer@example.com",
+          fullName: "Viewer",
+          role: "viewer",
+        }}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: "Save name" })).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Change password" }),
+    ).toBeVisible();
+  });
 });

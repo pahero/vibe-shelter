@@ -28,6 +28,27 @@ describe("CatParasiteTreatments", () => {
     vi.mocked(catsApi.deleteParasiteTreatment).mockReset();
   });
 
+  it("shows parasite treatments without mutation controls when read-only", async () => {
+    list.mockResolvedValue([
+      {
+        id: "p1",
+        type: "DEWORMING",
+        date: "2026-01-01",
+        nextDueDate: null,
+        productName: "Product",
+        createdAt: "",
+        updatedAt: "",
+      },
+    ]);
+    render(<CatParasiteTreatments catId="cat-1" readOnly />);
+    expect(await screen.findByText("Product")).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "Add parasite treatment" }),
+    ).toBeNull();
+    expect(screen.queryByRole("button", { name: "Edit Product" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Delete Product" })).toBeNull();
+  });
+
   it("offers separate treatment types and requires a product name", async () => {
     render(<CatParasiteTreatments catId="cat-1" />);
     await screen.findByText("No parasite treatments recorded.");

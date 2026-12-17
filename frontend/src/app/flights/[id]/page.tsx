@@ -16,7 +16,10 @@ export default async function FlightDetailsPage({
   if (!user) redirect(`/login?next=/flights/${id}`);
   return (
     <main className="flex min-h-dvh w-full flex-col items-center p-6">
-      <FlightsClient standaloneFlightId={id} />
+      <FlightsClient
+        standaloneFlightId={id}
+        readOnly={user.role === "viewer"}
+      />
     </main>
   );
 }

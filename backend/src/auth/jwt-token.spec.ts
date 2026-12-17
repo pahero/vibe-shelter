@@ -12,6 +12,10 @@ const user: Express.User = {
 const secret = "unit-test-secret";
 
 describe("JWT authentication tokens", () => {
+  it("accepts viewer claims", () => {
+    const viewer = { ...user, role: "VIEWER" as const };
+    expect(verifyJwt(signJwt(viewer, secret), secret)).toEqual(viewer);
+  });
   it("signs and verifies an HS256 token with a seven-day expiry", () => {
     const now = 1_800_000_000_000;
     const token = signJwt(user, secret, now);

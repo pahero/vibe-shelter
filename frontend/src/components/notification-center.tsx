@@ -35,15 +35,27 @@ export function NotificationCenter({
       Notification.permission !== "granted"
     ) {
       setPushEnabled(false);
-      return;
+      return false;
     }
     try {
       const registration = await navigator.serviceWorker.getRegistration();
-      setPushEnabled(
-        Boolean(await registration?.pushManager.getSubscription()),
-      );
-    } catch {
+      const subscription = await registration?.pushManager.getSubscription();
+      if (!subscription) {
+        setPushEnabled(false);
+        return false;
+      }
+      await ensurePushSubscription();
+      setPushEnabled(true);
+      setPushMessage(null);
+      return true;
+    } catch (reason) {
       setPushEnabled(false);
+      setPushMessage(
+        reason instanceof Error
+          ? reason.message
+          : "Unable to register this device for notifications.",
+      );
+      return false;
     }
   }, []);
 
@@ -58,8 +70,8 @@ export function NotificationCenter({
       if (permission !== "granted")
         throw new Error("Notification permission was not granted.");
       await ensurePushSubscription();
-      await refreshPushStatus();
-      setPushMessage("Push notifications enabled on this device.");
+      if (await refreshPushStatus())
+        setPushMessage("Push notifications enabled on this device.");
     } catch (reason) {
       setPushMessage(
         reason instanceof Error

@@ -13,9 +13,11 @@ const emptyNote = (): MedicalNoteInput => ({ date: today(), comment: "" });
 export function CatMedicalNotes({
   catId,
   onChanged,
+  readOnly = false,
 }: {
   catId: string;
   onChanged?: () => Promise<void>;
+  readOnly?: boolean;
 }) {
   const [notes, setNotes] = useState<CatMedicalNote[]>([]);
   const [form, setForm] = useState<MedicalNoteInput>(emptyNote);
@@ -110,7 +112,7 @@ export function CatMedicalNotes({
           if (isExpanded) reset();
           setIsExpanded((current) => !current);
         }}
-        onAdd={add}
+        onAdd={readOnly ? undefined : add}
         addLabel="Add medical note"
       />
       {isExpanded && (
@@ -188,27 +190,29 @@ export function CatMedicalNotes({
                   <time className="font-mono text-xs uppercase tracking-[0.1em] text-[#6d6a66]">
                     {formatDate(note.date)}
                   </time>
-                  <div className="flex shrink-0 gap-1">
-                    <button
-                      type="button"
-                      onClick={() => edit(note)}
-                      aria-label="Edit medical note"
-                      title="Edit medical note"
-                      className="rounded-lg p-2 text-amber-700 hover:bg-amber-100"
-                    >
-                      <FontAwesomeIcon icon={faPen} />
-                    </button>
-                    <button
-                      type="button"
-                      disabled={actionId === note.id}
-                      onClick={() => void remove(note.id)}
-                      aria-label="Delete medical note"
-                      title="Delete medical note"
-                      className="rounded-lg p-2 text-red-700 hover:bg-red-100 disabled:opacity-50"
-                    >
-                      <FontAwesomeIcon icon={faTrash} />
-                    </button>
-                  </div>
+                  {!readOnly && (
+                    <div className="flex shrink-0 gap-1">
+                      <button
+                        type="button"
+                        onClick={() => edit(note)}
+                        aria-label="Edit medical note"
+                        title="Edit medical note"
+                        className="rounded-lg p-2 text-amber-700 hover:bg-amber-100"
+                      >
+                        <FontAwesomeIcon icon={faPen} />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={actionId === note.id}
+                        onClick={() => void remove(note.id)}
+                        aria-label="Delete medical note"
+                        title="Delete medical note"
+                        className="rounded-lg p-2 text-red-700 hover:bg-red-100 disabled:opacity-50"
+                      >
+                        <FontAwesomeIcon icon={faTrash} />
+                      </button>
+                    </div>
+                  )}
                 </div>
                 <p className="mt-2 whitespace-pre-wrap break-words text-gray-900">
                   {note.comment}

@@ -165,6 +165,55 @@ describe("FlightsClient", () => {
     ]);
   });
 
+  it("shows active flight details without mutation controls for viewers", async () => {
+    render(<FlightsClient standaloneFlightId="flight-1" readOnly />);
+    expect(await screen.findByRole("link", { name: "Mila" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Edit flight" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Archive flight" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Delete flight" })).toBeNull();
+    expect(screen.queryByLabelText("Add photos")).toBeNull();
+    expect(screen.queryByLabelText("Cat to assign")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Assign" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Remove Mila from flight" }),
+    ).toBeNull();
+    const f2f = screen.getByRole("checkbox", { name: "F2F done for Mila" });
+    const traces = screen.getByRole("checkbox", {
+      name: "Traces done for Mila",
+    });
+    expect(f2f).toBeDisabled();
+    expect(traces).toBeDisabled();
+    expect(traces).toBeChecked();
+    fireEvent.click(f2f);
+    fireEvent.click(traces);
+    expect(flightsApi.updateAssignment).not.toHaveBeenCalled();
+    const photo = (
+      await screen.findAllByRole("button", { name: "Open flight photo" })
+    )[0];
+    expect(
+      screen.queryByRole("button", { name: "Flight thumbnail actions" }),
+    ).toBeNull();
+    fireEvent.click(photo);
+    const dialog = screen.getByRole("dialog", { name: "Flight photo preview" });
+    expect(
+      within(dialog).queryByRole("button", { name: "Flight photo actions" }),
+    ).toBeNull();
+    expect(within(dialog).getByRole("button", { name: "Close" })).toBeVisible();
+  });
+
+  it("shows inactive flight status without a restore action for viewers", async () => {
+    vi.mocked(flightsApi.get).mockResolvedValue({
+      ...detail,
+      archivedAt: "2026-10-11",
+    });
+    render(<FlightsClient standaloneFlightId="flight-1" readOnly />);
+    expect(
+      await screen.findByText("Archived", { selector: "span" }),
+    ).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Restore flight" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Mila" })).toBeVisible();
+  });
+
   it("shows flight details and shared audit history", async () => {
     render(<FlightsClient />);
     fireEvent.click(await screen.findByRole("button", { name: /CY123/ }));

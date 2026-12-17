@@ -40,7 +40,7 @@ describe("ListUsersHandler", () => {
         status: "active",
         isTest: true,
       });
-      expect(result).toEqual([
+      expect(result.filter((user) => user.email.startsWith(marker))).toEqual([
         expect.objectContaining({
           id: matching.id,
           role: "admin",

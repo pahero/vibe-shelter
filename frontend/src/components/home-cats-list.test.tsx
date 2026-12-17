@@ -18,6 +18,11 @@ afterEach(() => {
 });
 
 describe("HomeCatsList", () => {
+  it("hides cat creation in read-only mode", () => {
+    render(<HomeCatsList readOnly />);
+    expect(screen.queryByRole("button", { name: "Add cat" })).toBeNull();
+  });
+
   it("does not show the Trello import action in the cat list", () => {
     render(<HomeCatsList />);
     expect(

@@ -12,6 +12,8 @@ export function RemindersList({
   cats,
   users,
   dashboard,
+  readOnly = false,
+  currentUserId,
   isLoading,
   hasError,
   actionId,
@@ -25,6 +27,8 @@ export function RemindersList({
   cats: MyReminder[];
   users: User[];
   dashboard: boolean;
+  readOnly?: boolean;
+  currentUserId?: string;
   isLoading: boolean;
   hasError: boolean;
   actionId: string | null;
@@ -110,9 +114,22 @@ export function RemindersList({
                     }
                     checked={Boolean(task.completedAt)}
                     disabled={
-                      actionId === task.id || task.canComplete === false
+                      actionId === task.id ||
+                      task.canComplete === false ||
+                      (readOnly &&
+                        (Boolean(task.completedAt) ||
+                          !currentUserId ||
+                          !task.receiverIds.includes(currentUserId)))
                     }
-                    onChange={() => onToggle(task)}
+                    onChange={() => {
+                      if (
+                        !readOnly ||
+                        (!task.completedAt &&
+                          !!currentUserId &&
+                          task.receiverIds.includes(currentUserId))
+                      )
+                        onToggle(task);
+                    }}
                     className="mt-1 h-4 w-4 accent-[#31734b] disabled:opacity-60"
                   />
                   <div>
@@ -146,27 +163,29 @@ export function RemindersList({
                     </p>
                   </div>
                 </div>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => onEdit(task)}
-                    aria-label="Edit reminder"
-                    title="Edit reminder"
-                    className="rounded-lg p-2 text-amber-700 hover:bg-amber-100"
-                  >
-                    <FontAwesomeIcon icon={faPen} />
-                  </button>
-                  <button
-                    type="button"
-                    disabled={actionId === task.id}
-                    onClick={() => onDelete(task)}
-                    aria-label="Delete reminder"
-                    title="Delete reminder"
-                    className="rounded-lg p-2 text-red-700 hover:bg-red-100 disabled:opacity-50"
-                  >
-                    <FontAwesomeIcon icon={faTrash} />
-                  </button>
-                </div>
+                {!readOnly && (
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => onEdit(task)}
+                      aria-label="Edit reminder"
+                      title="Edit reminder"
+                      className="rounded-lg p-2 text-amber-700 hover:bg-amber-100"
+                    >
+                      <FontAwesomeIcon icon={faPen} />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={actionId === task.id}
+                      onClick={() => onDelete(task)}
+                      aria-label="Delete reminder"
+                      title="Delete reminder"
+                      className="rounded-lg p-2 text-red-700 hover:bg-red-100 disabled:opacity-50"
+                    >
+                      <FontAwesomeIcon icon={faTrash} />
+                    </button>
+                  </div>
+                )}
               </div>
             </li>
           );

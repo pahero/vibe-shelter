@@ -17,7 +17,7 @@ import {
 type FormState = {
   email: string;
   fullName: string;
-  role: "owner" | "admin" | "staff";
+  role: "owner" | "admin" | "staff" | "viewer";
   isTest: boolean;
 };
 
@@ -310,7 +310,8 @@ export function UserRegistrationClient({
                   updateField("role", event.target.value as FormState["role"])
                 }
               >
-                <option value="staff">Staff</option>
+                <option value="staff">User</option>
+                <option value="viewer">Viewer</option>
                 <option value="admin">Admin</option>
                 {currentUser?.role === "owner" && (
                   <option value="owner">Owner</option>
@@ -426,7 +427,8 @@ export function UserRegistrationClient({
                         {user.email}
                       </p>
                       <p className="truncate text-xs uppercase tracking-[0.18em] text-[#8b8379]">
-                        {user.role} / {user.status}
+                        {user.role === "staff" ? "User" : user.role} /{" "}
+                        {user.status}
                       </p>
                       {currentUser &&
                         currentUser.id !== user.id &&
@@ -450,7 +452,8 @@ export function UserRegistrationClient({
                                 <option value="owner">Owner</option>
                               )}
                               <option value="admin">Admin</option>
-                              <option value="staff">Staff</option>
+                              <option value="staff">User</option>
+                              <option value="viewer">Viewer</option>
                             </SelectWithChevron>
                           </label>
                         )}

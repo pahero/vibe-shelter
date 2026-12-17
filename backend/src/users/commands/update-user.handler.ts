@@ -16,12 +16,13 @@ export class UpdateUserHandler {
   async handle(
     id: string,
     data: UpdateUserCommand,
-    actor: { id: string; role: "OWNER" | "ADMIN" | "STAFF" },
+    actor: { id: string; role: "OWNER" | "ADMIN" | "STAFF" | "VIEWER" },
   ): Promise<{ id: string }> {
     if (
       data.role !== undefined &&
       data.role !== "admin" &&
       data.role !== "staff" &&
+      data.role !== "viewer" &&
       data.role !== "owner"
     )
       throw new BadRequestException("Invalid user role");
@@ -63,7 +64,13 @@ export class UpdateUserHandler {
             ? { fullName: data.fullName.trim() }
             : {}),
           ...(data.role !== undefined
-            ? { role: data.role.toUpperCase() as "OWNER" | "ADMIN" | "STAFF" }
+            ? {
+                role: data.role.toUpperCase() as
+                  | "OWNER"
+                  | "ADMIN"
+                  | "STAFF"
+                  | "VIEWER",
+              }
             : {}),
           ...(data.status !== undefined
             ? { status: data.status.toUpperCase() as "ACTIVE" | "INACTIVE" }

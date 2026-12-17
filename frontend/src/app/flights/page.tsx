@@ -16,7 +16,7 @@ export default async function FlightsPage() {
 
   return (
     <main className="flex min-h-dvh w-full flex-col items-center p-6">
-      <FlightsListClient />
+      <FlightsListClient readOnly={user.role === "viewer"} />
     </main>
   );
 }

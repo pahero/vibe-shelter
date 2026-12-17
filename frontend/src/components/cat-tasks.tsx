@@ -34,11 +34,15 @@ export function CatTasks({
   currentLocationId,
   onChanged,
   dashboard = false,
+  readOnly = false,
+  currentUserId,
 }: {
   catId?: string;
   currentLocationId?: string | null;
   onChanged?: () => Promise<void>;
   dashboard?: boolean;
+  readOnly?: boolean;
+  currentUserId?: string;
 }) {
   const [tasks, setTasks] = useState<CatTask[]>([]);
   const [reminders, setReminders] = useState<MyReminder[]>([]);
@@ -334,7 +338,9 @@ export function CatTasks({
             if (isExpanded) cancel();
             setIsExpanded((current) => !current);
           }}
-          onAdd={dashboard || isLoadingDefaults ? undefined : openNewTask}
+          onAdd={
+            dashboard || readOnly || isLoadingDefaults ? undefined : openNewTask
+          }
           addLabel="Add reminder"
         />
       )}
@@ -361,6 +367,8 @@ export function CatTasks({
             cats={reminders}
             users={users}
             dashboard={dashboard}
+            readOnly={readOnly}
+            currentUserId={currentUserId}
             isLoading={isLoading}
             hasError={Boolean(error)}
             actionId={actionId}

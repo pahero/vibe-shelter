@@ -53,7 +53,8 @@ function isJwtUser(value: unknown): value is JwtUser & { exp: number } {
     typeof payload.email === "string" &&
     (payload.role === "OWNER" ||
       payload.role === "ADMIN" ||
-      payload.role === "STAFF") &&
+      payload.role === "STAFF" ||
+      payload.role === "VIEWER") &&
     typeof payload.isTest === "boolean" &&
     typeof payload.passwordChangeRequired === "boolean" &&
     (payload.fullName === null || typeof payload.fullName === "string") &&

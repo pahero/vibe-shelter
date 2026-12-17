@@ -1,3 +1,4 @@
+import { Admin } from "@/auth/decorators/minimum-role.decorator";
 import {
   Controller,
   Get,
@@ -16,11 +17,12 @@ import { UpdateUserHandler } from "@/users/commands/update-user.handler";
 import { DeleteUserHandler } from "@/users/commands/delete-user.handler";
 import { ListUsersHandler } from "@/users/queries/list-users.handler";
 import { GetUserHandler } from "@/users/queries/get-user.handler";
-import { AdminRoleGuard, CurrentUser, JwtAuthGuard } from "@/auth";
+import { CurrentUser, JwtAuthGuard } from "@/auth";
 import { CreateUserDto, UpdateUserDto, UserResponseDto } from "@/auth/dto";
 
 @Controller("admin/users")
-@UseGuards(JwtAuthGuard, AdminRoleGuard)
+@Admin()
+@UseGuards(JwtAuthGuard)
 export class AdminUsersController {
   constructor(
     private readonly createUserHandler: CreateUserHandler,

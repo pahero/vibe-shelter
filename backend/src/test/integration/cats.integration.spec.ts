@@ -89,6 +89,65 @@ describe("Cats endpoints", () => {
       .expect(403);
   });
 
+  it("allows viewers to complete only reminders assigned to them", async () => {
+    const viewer = await createAuthenticatedAgent(app, prisma, false, "VIEWER");
+    const other = await createAuthenticatedAgent(app, prisma, false, "VIEWER");
+    const cat = await createCat(prisma, { name: unique("viewer-reminders") });
+    const task = await prisma.catTask.create({
+      data: {
+        catId: cat.id,
+        comment: "Viewer reminder",
+        dueDate: new Date(),
+        receivers: { create: { userId: viewer.user.id } },
+      },
+    });
+    await other.agent.post(`/api/cats/tasks/${task.id}/complete`).expect(404);
+    await viewer.agent.patch(`/api/cats/tasks/${task.id}`).send({}).expect(403);
+    await viewer.agent.delete(`/api/cats/tasks/${task.id}`).expect(403);
+    await viewer.agent.post(`/api/cats/tasks/${task.id}/complete`).expect(201);
+    await viewer.agent.post(`/api/cats/tasks/${task.id}/reopen`).expect(403);
+  });
+
+  it.each(["ADMIN", "OWNER"] as const)(
+    "allows %s to complete and reopen another user's reminder",
+    async (role) => {
+      const actor = await createAuthenticatedAgent(app, prisma, false, role);
+      const staff = await createAuthenticatedAgent(app, prisma, false, "STAFF");
+      const cat = await createCat(prisma, { name: unique("admin-reminder") });
+      const task = await prisma.catTask.create({
+        data: {
+          catId: cat.id,
+          comment: "Another user's reminder",
+          dueDate: new Date(),
+          receivers: { create: { userId: authUser.id } },
+        },
+      });
+      await staff.agent.post(`/api/cats/tasks/${task.id}/complete`).expect(404);
+      await actor.agent.post(`/api/cats/tasks/${task.id}/complete`).expect(201);
+      await staff.agent.post(`/api/cats/tasks/${task.id}/reopen`).expect(404);
+      await actor.agent.post(`/api/cats/tasks/${task.id}/reopen`).expect(201);
+      const testCat = await prisma.cat.create({
+        data: {
+          name: unique("admin-other-partition"),
+          isTest: true,
+          currentLocation: {
+            create: { name: unique("test-location"), isTest: true },
+          },
+        },
+      });
+      const testTask = await prisma.catTask.create({
+        data: {
+          catId: testCat.id,
+          comment: "Other partition",
+          dueDate: new Date(),
+        },
+      });
+      await actor.agent
+        .post(`/api/cats/tasks/${testTask.id}/complete`)
+        .expect(404);
+    },
+  );
+
   it("allows only Owners to invoke permanent cat deletion", async () => {
     const staff = await createAuthenticatedAgent(app, prisma, false, "STAFF");
     const admin = await createAuthenticatedAgent(app, prisma, false, "ADMIN");
@@ -182,6 +241,76 @@ describe("Cats endpoints", () => {
     await expect(
       prisma.pushSubscription.findUnique({ where: { endpoint } }),
     ).resolves.toBeNull();
+  });
+
+  it("allows viewers to manage their own subscriptions, notifications and favorites", async () => {
+    const viewer = await createAuthenticatedAgent(app, prisma, false, "VIEWER");
+    const other = await createAuthenticatedAgent(app, prisma, false, "VIEWER");
+    const endpoint = `https://push.example.test/${crypto.randomUUID()}`;
+    await viewer.agent
+      .post("/api/push-subscriptions")
+      .send({
+        endpoint,
+        p256dh: "test-public-key",
+        auth: "test-auth-secret",
+      })
+      .expect(204);
+    await other.agent
+      .delete("/api/push-subscriptions")
+      .send({ endpoint })
+      .expect(204);
+    expect(
+      await prisma.pushSubscription.findUnique({ where: { endpoint } }),
+    ).toMatchObject({ userId: viewer.user.id });
+    await viewer.agent
+      .delete("/api/push-subscriptions")
+      .send({ endpoint })
+      .expect(204);
+    expect(
+      await prisma.pushSubscription.findUnique({ where: { endpoint } }),
+    ).toBeNull();
+
+    const cat = await createCat(prisma, { name: unique("viewer-favorite") });
+    await viewer.agent
+      .post(`/api/cats/${cat.id}/favorite`)
+      .expect(201)
+      .expect(({ body }) => expect(body.favorite).toBe(true));
+    expect(
+      await prisma.catFavorite.findUnique({
+        where: { userId_catId: { userId: viewer.user.id, catId: cat.id } },
+      }),
+    ).not.toBeNull();
+    await viewer.agent
+      .post(`/api/cats/${cat.id}/favorite`)
+      .expect(201)
+      .expect(({ body }) => expect(body.favorite).toBe(false));
+
+    const treatment = await prisma.catTreatment.create({
+      data: {
+        catId: cat.id,
+        createdByUserId: authUser.id,
+        shortName: "Viewer event",
+        startDate: new Date(),
+        dosesPerDay: 1,
+      },
+    });
+    const notification = await prisma.taskNotification.create({
+      data: { treatmentId: treatment.id, userId: viewer.user.id },
+    });
+    await other.agent
+      .delete(`/api/notifications/${notification.id}`)
+      .expect(404);
+    await viewer.agent
+      .delete(`/api/notifications/${notification.id}`)
+      .expect(204);
+    expect(
+      await prisma.taskNotification.findUniqueOrThrow({
+        where: { id: notification.id },
+      }),
+    ).toMatchObject({ deletedAt: expect.any(Date), version: 1 });
+    await viewer.agent
+      .delete(`/api/notifications/${notification.id}`)
+      .expect(404);
   });
 
   it("numbers matching cats and supports editing a cat name number", async () => {
@@ -1876,7 +2005,7 @@ async function createAuthenticatedAgent(
   app: INestApplication,
   prisma: PrismaClient,
   isTest = false,
-  role: "OWNER" | "ADMIN" | "STAFF" = "OWNER",
+  role: "OWNER" | "ADMIN" | "STAFF" | "VIEWER" = "OWNER",
 ) {
   const email = `${unique("cats-auth")}@example.com`;
   const password = "cats-integration-password";

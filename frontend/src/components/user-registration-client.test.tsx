@@ -61,6 +61,20 @@ describe("UserRegistrationClient", () => {
     setAdminUserRoleMock.mockReset();
   });
 
+  it("labels the staff role User while retaining its API value", () => {
+    render(
+      <UserRegistrationClient
+        initialUsers={existingUsers}
+        currentUser={{ id: "owner", role: "owner" }}
+      />,
+    );
+    expect(screen.getByText("User / active")).toBeVisible();
+    for (const option of screen.getAllByRole("option", { name: "User" }))
+      expect(option).toHaveValue("staff");
+    fireEvent.click(screen.getByRole("button", { name: "Register user" }));
+    expect(screen.getByRole("option", { name: "User" })).toHaveValue("staff");
+  });
+
   it("loads users when mounted without server-provided users", async () => {
     fetchAdminUsersMock.mockResolvedValue(existingUsers);
 

@@ -1,3 +1,4 @@
+import { Staff, Admin, Owner } from "@/auth/decorators/minimum-role.decorator";
 import {
   BadRequestException,
   Body,
@@ -16,8 +17,7 @@ import {
   UseInterceptors,
 } from "@nestjs/common";
 import { FileInterceptor } from "@nestjs/platform-express";
-import { AdminRoleGuard, CurrentUser, JwtAuthGuard } from "../auth";
-import { OwnerRoleGuard } from "../auth/owner-role.guard";
+import { CurrentUser, JwtAuthGuard } from "../auth";
 import { ImportTrelloHandler } from "./import/import-trello.handler";
 import { ImportTrelloAttachmentsHandler } from "./import/import-trello-attachments.handler";
 import { ImportTrelloDto } from "./import/import-trello.dto";
@@ -108,7 +108,7 @@ export class CatsController {
   ) {}
 
   @Delete("permanent")
-  @UseGuards(OwnerRoleGuard)
+  @Owner()
   async permanentlyDeleteCats(@Body() body: unknown) {
     if (
       !body ||
@@ -213,7 +213,7 @@ export class CatsController {
   }
 
   @Put(":id/trello-link")
-  @UseGuards(OwnerRoleGuard)
+  @Owner()
   async setTrelloLink(
     @Param("id") id: string,
     @Body() dto: SetCatTrelloLinkDto,
@@ -227,7 +227,7 @@ export class CatsController {
   }
 
   @Post("import/trello")
-  @UseGuards(OwnerRoleGuard)
+  @Owner()
   async importTrello(
     @Body() dto: ImportTrelloDto,
     @CurrentUser() user: AuthenticatedUser,
@@ -243,7 +243,7 @@ export class CatsController {
   }
 
   @Post("import/trello-attachments")
-  @UseGuards(OwnerRoleGuard)
+  @Owner()
   async importTrelloAttachments(
     @Body() dto: ImportTrelloDto,
     @CurrentUser() user: AuthenticatedUser,
@@ -295,6 +295,8 @@ export class CatsController {
     });
   }
 
+  @Staff()
+
   @Post()
   @HttpCode(HttpStatus.CREATED)
   async createCat(
@@ -303,6 +305,8 @@ export class CatsController {
   ) {
     return this.createCatHandler.execute(dto.toCommand(user.id, user.isTest));
   }
+
+  @Staff()
 
   @Post(":id/archive")
   async archiveCat(
@@ -314,6 +318,8 @@ export class CatsController {
       dto.toCommand(id, user.id, user.isTest),
     );
   }
+
+  @Staff()
 
   @Post(":id/dearchive")
   async dearchiveCat(
@@ -328,7 +334,7 @@ export class CatsController {
   }
 
   @Post("tags")
-  @UseGuards(AdminRoleGuard)
+  @Admin()
   @HttpCode(HttpStatus.CREATED)
   async createTag(
     @Body() dto: CreateCatTagDto,
@@ -342,7 +348,7 @@ export class CatsController {
   }
 
   @Patch("tags/:tagId")
-  @UseGuards(AdminRoleGuard)
+  @Admin()
   async updateTag(
     @Param("tagId") tagId: string,
     @Body() dto: UpdateCatTagDto,
@@ -357,7 +363,7 @@ export class CatsController {
   }
 
   @Delete("tags/:tagId")
-  @UseGuards(AdminRoleGuard)
+  @Admin()
   @HttpCode(HttpStatus.NO_CONTENT)
   async deleteTag(
     @Param("tagId") tagId: string,
@@ -365,6 +371,8 @@ export class CatsController {
   ) {
     await this.deleteCatTagHandler.handle(tagId, user.id, user.isTest);
   }
+
+  @Staff()
 
   @Patch(":id")
   async updateCat(
@@ -380,6 +388,8 @@ export class CatsController {
     );
   }
 
+  @Staff()
+
   @Patch(":id/name-number")
   async updateCatNameNumber(
     @Param("id") id: string,
@@ -394,6 +404,8 @@ export class CatsController {
     );
   }
 
+  @Staff()
+
   @Post(":id/tags/:tagId")
   async addTag(
     @Param("id") id: string,
@@ -403,6 +415,8 @@ export class CatsController {
     return this.addCatTagHandler.handle(id, tagId, user.id, user.isTest);
   }
 
+  @Staff()
+
   @Delete(":id/tags/:tagId")
   async removeTag(
     @Param("id") id: string,
@@ -411,6 +425,8 @@ export class CatsController {
   ) {
     return this.removeCatTagHandler.handle(id, tagId, user.id, user.isTest);
   }
+
+  @Staff()
 
   @Post(":id/weights")
   @HttpCode(HttpStatus.CREATED)
@@ -427,6 +443,8 @@ export class CatsController {
     );
   }
 
+  @Staff()
+
   @Post(":id/photos")
   @HttpCode(HttpStatus.CREATED)
   @UseInterceptors(
@@ -439,6 +457,8 @@ export class CatsController {
   ) {
     return this.addCatPhotoHandler.handle(id, photo, user.id, user.isTest);
   }
+
+  @Staff()
 
   @Post(":id/documents")
   @HttpCode(HttpStatus.CREATED)
@@ -458,6 +478,8 @@ export class CatsController {
     );
   }
 
+  @Staff()
+
   @Put(":id/photos/:photoId/primary")
   async setPrimaryPhoto(
     @Param("id") id: string,
@@ -474,6 +496,8 @@ export class CatsController {
     );
   }
 
+  @Staff()
+
   @Put(":id/flight-candidate")
   async markFlightCandidate(
     @Param("id") id: string,
@@ -486,6 +510,8 @@ export class CatsController {
       user.isTest,
     );
   }
+
+  @Staff()
 
   @Delete(":id/flight-candidate")
   async unmarkFlightCandidate(
@@ -500,6 +526,8 @@ export class CatsController {
     );
   }
 
+  @Staff()
+
   @Delete(":id/photos/:photoId")
   async deletePhoto(
     @Param("id") id: string,
@@ -508,6 +536,8 @@ export class CatsController {
   ) {
     return this.deleteCatPhotoHandler.handle(id, photoId, user.id, user.isTest);
   }
+
+  @Staff()
 
   @Delete(":id/documents/:documentId")
   @HttpCode(HttpStatus.NO_CONTENT)
@@ -524,6 +554,8 @@ export class CatsController {
     );
   }
 
+  @Staff()
+
   @Delete(":id/weights/:weightId")
   @HttpCode(HttpStatus.NO_CONTENT)
   async removeWeight(
@@ -538,6 +570,8 @@ export class CatsController {
       user.isTest,
     );
   }
+
+  @Staff()
 
   @Put(":id/primary-photo")
   @UseInterceptors(FileInterceptor("photo"))

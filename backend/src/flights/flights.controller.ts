@@ -1,3 +1,4 @@
+import { Staff } from "@/auth/decorators/minimum-role.decorator";
 import {
   Body,
   Controller,
@@ -88,11 +89,15 @@ export class FlightsController {
     return this.listFlights.handle(user.isTest, false);
   }
 
+  @Staff()
+
   @Post()
   @HttpCode(HttpStatus.CREATED)
   create(@Body() dto: CreateFlightDto, @CurrentUser() user: AuthenticatedUser) {
     return this.createFlight.handle(dto.toCommand(user.id, user.isTest));
   }
+
+  @Staff()
 
   @Post(":id/photos")
   @HttpCode(HttpStatus.CREATED)
@@ -112,6 +117,8 @@ export class FlightsController {
     return this.getFlight.handle(flightId, user.isTest);
   }
 
+  @Staff()
+
   @Patch(":id")
   update(
     @Param("id") flightId: string,
@@ -123,6 +130,8 @@ export class FlightsController {
     );
   }
 
+  @Staff()
+
   @Delete(":id")
   @HttpCode(HttpStatus.NO_CONTENT)
   async remove(
@@ -131,6 +140,8 @@ export class FlightsController {
   ) {
     await this.deleteFlight.handle(flightId, user.id, user.isTest);
   }
+
+  @Staff()
 
   @Delete(":id/photos/:photoId")
   @HttpCode(HttpStatus.NO_CONTENT)
@@ -147,6 +158,8 @@ export class FlightsController {
     );
   }
 
+  @Staff()
+
   @Post(":id/restore")
   restore(
     @Param("id") flightId: string,
@@ -155,6 +168,8 @@ export class FlightsController {
     return this.restoreFlight.handle(flightId, user.id, user.isTest);
   }
 
+  @Staff()
+
   @Post(":id/archive")
   archive(
     @Param("id") flightId: string,
@@ -162,6 +177,8 @@ export class FlightsController {
   ) {
     return this.archiveFlight.handle(flightId, user.id, user.isTest);
   }
+
+  @Staff()
 
   @Post(":id/cats")
   @HttpCode(HttpStatus.CREATED)
@@ -172,6 +189,8 @@ export class FlightsController {
   ) {
     return this.assignCat.handle(dto.toCommand(flightId, user.id, user.isTest));
   }
+
+  @Staff()
 
   @Patch("assignments/:assignmentId")
   updateCatAssignment(
@@ -184,6 +203,8 @@ export class FlightsController {
     );
   }
 
+  @Staff()
+
   @Delete("assignments/:assignmentId")
   @HttpCode(HttpStatus.NO_CONTENT)
   async removeCatAssignment(
@@ -192,6 +213,8 @@ export class FlightsController {
   ) {
     await this.deleteAssignment.handle(assignmentId, user.id, user.isTest);
   }
+
+  @Staff()
 
   @Post("assignments/:assignmentId/restore")
   restoreCatAssignment(

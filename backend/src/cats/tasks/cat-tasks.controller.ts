@@ -1,3 +1,4 @@
+import { Staff } from "@/auth/decorators/minimum-role.decorator";
 import {
   Body,
   Controller,
@@ -20,7 +21,11 @@ import { ReopenCatTaskHandler } from "./reopen-cat-task.handler";
 import { TaskDto, UpdateTaskDto } from "./task.dto";
 import { UpdateCatTaskHandler } from "./update-cat-task.handler";
 
-type AuthenticatedUser = { id: string; isTest: boolean };
+type AuthenticatedUser = {
+  id: string;
+  isTest: boolean;
+  role: Express.User["role"];
+};
 
 @Controller("api/cats")
 @UseGuards(JwtAuthGuard)
@@ -48,6 +53,8 @@ export class CatTasksController {
     return this.listCatTasksHandler.handle(id, user.isTest);
   }
 
+  @Staff()
+
   @Post(":id/tasks")
   @HttpCode(HttpStatus.CREATED)
   async createTask(
@@ -63,6 +70,8 @@ export class CatTasksController {
     );
   }
 
+  @Staff()
+
   @Patch("tasks/:taskId")
   async updateTask(
     @Param("taskId") taskId: string,
@@ -76,6 +85,8 @@ export class CatTasksController {
       user.isTest,
     );
   }
+
+  @Staff()
 
   @Delete("tasks/:taskId")
   @HttpCode(HttpStatus.NO_CONTENT)
@@ -91,14 +102,26 @@ export class CatTasksController {
     @Param("taskId") taskId: string,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    return this.completeCatTaskHandler.handle(taskId, user.id, user.isTest);
+    return this.completeCatTaskHandler.handle(
+      taskId,
+      user.id,
+      user.isTest,
+      user.role,
+    );
   }
+
+  @Staff()
 
   @Post("tasks/:taskId/reopen")
   async reopenTask(
     @Param("taskId") taskId: string,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    return this.reopenCatTaskHandler.handle(taskId, user.id, user.isTest);
+    return this.reopenCatTaskHandler.handle(
+      taskId,
+      user.id,
+      user.isTest,
+      user.role,
+    );
   }
 }

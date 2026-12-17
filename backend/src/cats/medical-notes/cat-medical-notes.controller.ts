@@ -1,3 +1,4 @@
+import { Staff } from "@/auth/decorators/minimum-role.decorator";
 import {
   Body,
   Controller,
@@ -32,14 +33,19 @@ export class CatMedicalNotesController {
   ) {
     return this.listNotes.handle(catId, user.isTest);
   }
-  @Post(":id/medical-notes") @HttpCode(HttpStatus.CREATED) create(
+  @Staff()
+  @Post(":id/medical-notes")
+  @HttpCode(HttpStatus.CREATED)
+  create(
     @Param("id") catId: string,
     @Body() dto: CreateMedicalNoteDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.createNote.handle(catId, dto.toCommand(), user.id, user.isTest);
   }
-  @Patch("medical-notes/:noteId") update(
+  @Staff()
+  @Patch("medical-notes/:noteId")
+  update(
     @Param("noteId") noteId: string,
     @Body() dto: UpdateMedicalNoteDto,
     @CurrentUser() user: AuthenticatedUser,
@@ -51,6 +57,7 @@ export class CatMedicalNotesController {
       user.isTest,
     );
   }
+  @Staff()
   @Delete("medical-notes/:noteId")
   @HttpCode(HttpStatus.NO_CONTENT)
   async remove(

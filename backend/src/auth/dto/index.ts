@@ -18,7 +18,7 @@ export class CreateUserDto {
   fullName?: string;
 
   @IsString()
-  role: "owner" | "admin" | "staff" = "staff";
+  role: "owner" | "admin" | "staff" | "viewer" = "staff";
 
   @IsString()
   status: "active" | "inactive" = "active";
@@ -47,7 +47,7 @@ export class CreateUserDto {
 export type CreateUserCommand = {
   email: string;
   fullName?: string;
-  role: "owner" | "admin" | "staff";
+  role: "owner" | "admin" | "staff" | "viewer";
   status: "active" | "inactive";
   password: string;
   isTest: boolean;
@@ -60,7 +60,7 @@ export class UpdateUserDto {
 
   @IsString()
   @IsOptional()
-  role?: "owner" | "admin" | "staff";
+  role?: "owner" | "admin" | "staff" | "viewer";
 
   @IsString()
   @IsOptional()
@@ -90,7 +90,7 @@ export class UpdateUserDto {
 
 export type UpdateUserCommand = {
   fullName?: string;
-  role?: "owner" | "admin" | "staff";
+  role?: "owner" | "admin" | "staff" | "viewer";
   status?: "active" | "inactive";
   password?: string;
   isTest?: boolean;
@@ -117,7 +117,7 @@ export class UserResponseDto {
 
   status!: "active" | "inactive";
 
-  role!: "owner" | "admin" | "staff";
+  role!: "owner" | "admin" | "staff" | "viewer";
 
   isTest!: boolean;
 
@@ -137,7 +137,7 @@ export class AuthMeDto {
 
   fullName!: string | null;
 
-  role!: "owner" | "admin" | "staff";
+  role!: "owner" | "admin" | "staff" | "viewer";
 
   isTest!: boolean;
 

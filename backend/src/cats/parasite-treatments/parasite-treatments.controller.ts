@@ -1,3 +1,4 @@
+import { Staff } from "@/auth/decorators/minimum-role.decorator";
 import {
   Body,
   Controller,
@@ -37,6 +38,8 @@ export class ParasiteTreatmentsController {
     return this.listTreatments.handle(catId, user.isTest);
   }
 
+  @Staff()
+
   @Post(":id/parasite-treatments")
   @HttpCode(HttpStatus.CREATED)
   create(
@@ -52,6 +55,8 @@ export class ParasiteTreatmentsController {
     );
   }
 
+  @Staff()
+
   @Patch("parasite-treatments/:treatmentId")
   update(
     @Param("treatmentId") id: string,
@@ -65,6 +70,8 @@ export class ParasiteTreatmentsController {
       user.isTest,
     );
   }
+
+  @Staff()
 
   @Delete("parasite-treatments/:treatmentId")
   @HttpCode(HttpStatus.NO_CONTENT)

@@ -50,6 +50,7 @@ export function MedicationTable({
   endDate,
   onToggle,
   actionKey,
+  readOnly = false,
 }: {
   treatments: CatTreatment[];
   startDate: string;
@@ -61,6 +62,7 @@ export function MedicationTable({
     checked: boolean,
   ) => Promise<void>;
   actionKey: string | null;
+  readOnly?: boolean;
 }) {
   const columns = columnsFor(treatments);
   const dates = datesBetween(startDate, endDate).reverse();
@@ -108,15 +110,16 @@ export function MedicationTable({
                         aria-label={`${treatment.shortName} ${date} dose ${doseNumber}`}
                         type="checkbox"
                         checked={checked}
-                        disabled={!enabled || actionKey === key}
-                        onChange={(event) =>
-                          void onToggle(
-                            treatment,
-                            date,
-                            doseNumber,
-                            event.target.checked,
-                          )
-                        }
+                        disabled={readOnly || !enabled || actionKey === key}
+                        onChange={(event) => {
+                          if (!readOnly && enabled && actionKey !== key)
+                            void onToggle(
+                              treatment,
+                              date,
+                              doseNumber,
+                              event.target.checked,
+                            );
+                        }}
                         className="h-4 w-4 accent-[#31734b] disabled:cursor-not-allowed"
                       />
                     </div>
@@ -135,10 +138,12 @@ export function CatTreatments({
   catId,
   onChanged,
   refreshVersion = 0,
+  readOnly = false,
 }: {
   catId: string;
   onChanged?: () => Promise<void>;
   refreshVersion?: number;
+  readOnly?: boolean;
 }) {
   const [treatments, setTreatments] = useState<CatTreatment[]>([]);
   const [form, setForm] = useState<TreatmentInput>(emptyTreatment);
@@ -455,12 +460,16 @@ export function CatTreatments({
           }
           setIsExpanded((current) => !current);
         }}
-        onAdd={() => {
-          setEditingId(null);
-          setForm(emptyTreatment());
-          setError(null);
-          setIsFormOpen(true);
-        }}
+        onAdd={
+          readOnly
+            ? undefined
+            : () => {
+                setEditingId(null);
+                setForm(emptyTreatment());
+                setError(null);
+                setIsFormOpen(true);
+              }
+        }
         addLabel="Add treatment"
       />
       {isExpanded && (
@@ -485,6 +494,7 @@ export function CatTreatments({
                 endDate={today()}
                 onToggle={toggle}
                 actionKey={actionKey}
+                readOnly={readOnly}
               />
               <div className="mt-3 overflow-hidden rounded-xl border border-[#d4c7b4] bg-white/50">
                 <div className="divide-y divide-[#d4c7b4]">
@@ -510,27 +520,31 @@ export function CatTreatments({
                           <span className="min-w-0 truncate text-sm font-semibold text-gray-900">
                             {treatment.shortName}
                           </span>
-                          <span className="flex gap-2">
-                            <button
-                              type="button"
-                              onClick={() => edit(treatment)}
-                              aria-label="Edit treatment"
-                              title="Edit treatment"
-                              className="rounded-lg p-2 text-amber-700 hover:bg-amber-100"
-                            >
-                              <FontAwesomeIcon icon={faPen} />
-                            </button>
-                            <button
-                              type="button"
-                              disabled={actionKey === treatment.id}
-                              onClick={() => void removeTreatment(treatment.id)}
-                              aria-label="Delete treatment"
-                              title="Delete treatment"
-                              className="rounded-lg p-2 text-red-700 hover:bg-red-100 disabled:opacity-50"
-                            >
-                              <FontAwesomeIcon icon={faTrash} />
-                            </button>
-                          </span>
+                          {!readOnly && (
+                            <span className="flex gap-2">
+                              <button
+                                type="button"
+                                onClick={() => edit(treatment)}
+                                aria-label="Edit treatment"
+                                title="Edit treatment"
+                                className="rounded-lg p-2 text-amber-700 hover:bg-amber-100"
+                              >
+                                <FontAwesomeIcon icon={faPen} />
+                              </button>
+                              <button
+                                type="button"
+                                disabled={actionKey === treatment.id}
+                                onClick={() =>
+                                  void removeTreatment(treatment.id)
+                                }
+                                aria-label="Delete treatment"
+                                title="Delete treatment"
+                                className="rounded-lg p-2 text-red-700 hover:bg-red-100 disabled:opacity-50"
+                              >
+                                <FontAwesomeIcon icon={faTrash} />
+                              </button>
+                            </span>
+                          )}
                         </>
                       )}
                     </div>
@@ -568,27 +582,31 @@ export function CatTreatments({
                           <span className="min-w-0 truncate text-sm font-semibold text-gray-900">
                             {treatment.shortName}
                           </span>
-                          <span className="flex gap-2">
-                            <button
-                              type="button"
-                              onClick={() => edit(treatment)}
-                              aria-label="Edit treatment"
-                              title="Edit treatment"
-                              className="rounded-lg p-2 text-amber-700 hover:bg-amber-100"
-                            >
-                              <FontAwesomeIcon icon={faPen} />
-                            </button>
-                            <button
-                              type="button"
-                              disabled={actionKey === treatment.id}
-                              onClick={() => void removeTreatment(treatment.id)}
-                              aria-label="Delete treatment"
-                              title="Delete treatment"
-                              className="rounded-lg p-2 text-red-700 hover:bg-red-100 disabled:opacity-50"
-                            >
-                              <FontAwesomeIcon icon={faTrash} />
-                            </button>
-                          </span>
+                          {!readOnly && (
+                            <span className="flex gap-2">
+                              <button
+                                type="button"
+                                onClick={() => edit(treatment)}
+                                aria-label="Edit treatment"
+                                title="Edit treatment"
+                                className="rounded-lg p-2 text-amber-700 hover:bg-amber-100"
+                              >
+                                <FontAwesomeIcon icon={faPen} />
+                              </button>
+                              <button
+                                type="button"
+                                disabled={actionKey === treatment.id}
+                                onClick={() =>
+                                  void removeTreatment(treatment.id)
+                                }
+                                aria-label="Delete treatment"
+                                title="Delete treatment"
+                                className="rounded-lg p-2 text-red-700 hover:bg-red-100 disabled:opacity-50"
+                              >
+                                <FontAwesomeIcon icon={faTrash} />
+                              </button>
+                            </span>
+                          )}
                         </>
                       )}
                     </div>
@@ -638,16 +656,19 @@ export function CatTreatments({
                       endDate={treatment.endDate ?? treatment.startDate}
                       onToggle={toggle}
                       actionKey={actionKey}
+                      readOnly={readOnly}
                     />
-                    <button
-                      type="button"
-                      onClick={() => edit(treatment)}
-                      aria-label="Edit treatment"
-                      title="Edit treatment"
-                      className="mt-3 rounded-lg border border-[#d4c7b4] bg-white p-2 text-amber-700 hover:bg-amber-100"
-                    >
-                      <FontAwesomeIcon icon={faPen} />
-                    </button>
+                    {!readOnly && (
+                      <button
+                        type="button"
+                        onClick={() => edit(treatment)}
+                        aria-label="Edit treatment"
+                        title="Edit treatment"
+                        className="mt-3 rounded-lg border border-[#d4c7b4] bg-white p-2 text-amber-700 hover:bg-amber-100"
+                      >
+                        <FontAwesomeIcon icon={faPen} />
+                      </button>
+                    )}
                   </details>
                 );
               })}

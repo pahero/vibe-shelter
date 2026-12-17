@@ -28,6 +28,28 @@ describe("CatVaccinations", () => {
     vi.mocked(catsApi.deleteVaccination).mockReset();
   });
 
+  it("shows vaccination details without mutation controls when read-only", async () => {
+    list.mockResolvedValue([
+      {
+        id: "v1",
+        type: "CORE",
+        date: "2026-01-01",
+        validFrom: null,
+        nextDueDate: null,
+        vaccineName: "Vaccine",
+        createdAt: "",
+        updatedAt: "",
+      },
+    ]);
+    render(<CatVaccinations catId="cat-1" readOnly />);
+    expect(await screen.findByText("Vaccine")).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "Add vaccination" }),
+    ).toBeNull();
+    expect(screen.queryByRole("button", { name: "Edit Vaccine" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Delete Vaccine" })).toBeNull();
+  });
+
   it("offers the three vaccination types and optional fields", async () => {
     render(<CatVaccinations catId="cat-1" />);
     await screen.findByText("No vaccinations recorded.");
