@@ -4,6 +4,7 @@ import { useState } from "react";
 import * as Sentry from "@sentry/nextjs";
 import { PermanentCatDeletionClient } from "@/components/permanent-cat-deletion-client";
 import { TrelloCatImportClient } from "@/components/trello-cat-import-client";
+import { InvoiceRecognitionClient } from "@/components/invoice-recognition-client";
 import { BACKEND_URL, authenticatedFetch } from "@/lib/backend";
 
 export function OwnerToolsClient() {
@@ -42,6 +43,7 @@ export function OwnerToolsClient() {
 
   return (
     <div className="w-full space-y-6">
+      <InvoiceRecognitionClient />
       <section className="space-y-3 rounded-xl border border-[#d4c7b4] bg-white/75 p-4">
         <div>
           <h2 className="text-lg font-semibold text-gray-900">

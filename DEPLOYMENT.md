@@ -188,6 +188,7 @@ Variables:
 - `SMTP_HOST` (optional; defaults to `smtp.gmail.com`)
 - `SMTP_PORT` (optional; defaults to `465`)
 - `SMTP_SECURE` (optional; defaults to `true`)
+- `OPENROUTER_MODEL` (optional; required for invoice recognition)
 
 Configure these Environment Secrets:
 
@@ -201,6 +202,7 @@ Configure these Environment Secrets:
 - `SMTP_PASSWORD` (Gmail App Password; never use your regular Google account password)
 - `SEED_ADMIN_PASSWORD` (required only when `seed_admin` is enabled)
 - `BETTER_STACK_API_TOKEN` (Better Stack Telemetry API token for source-map uploads; never commit it)
+- `OPENROUTER_API_KEY` (optional; required for invoice recognition)
 
 The workflow writes values to temporary runner files without logging them and
 deletes them when each step exits. Migration, deployment, and optional seeding
@@ -235,3 +237,18 @@ state can be recreated.
 
 PostgreSQL, Garage, frontend, and backend ports intentionally are not exposed
 on the VM. Administrative access should use `docker compose exec` over SSH.
+# Invoice recognition prototype
+
+Set `OPENROUTER_API_KEY` and `OPENROUTER_MODEL` in the backend environment
+(`backend/.env` for local development or the Compose environment file for
+deployment). Choose a model that supports JSON responses. The owner-only
+prototype is under Shelter management → Owner tools.
+
+The endpoint is `POST /admin/invoice-recognition`, authenticated as an owner,
+with a multipart `file` field containing a PDF (maximum 10 MB and 20 pages).
+It returns `positions` with `description`, `quantity`,
+`unitPrice`, and `amount`. Numeric values may be null. The PDF itself is not
+stored by this feature; the PDF is sent to OpenRouter, Mistral OCR, and the
+selected model provider as applicable. Mistral OCR charges per page. Its parsing
+may include hidden text, so results should be compared with the source.
+
