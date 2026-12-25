@@ -286,6 +286,41 @@ describe("Authentication endpoints", () => {
       .get("/api/sentry-test-error")
       .expect(401);
   });
+
+  it("restricts invoice recognition to owners and validates uploads", async () => {
+    const password = "OwnerPassword123!";
+    const ownerEmail = `${unique()}@example.com`;
+    const adminEmail = `${unique()}@example.com`;
+    for (const [email, role] of [
+      [ownerEmail, "OWNER"],
+      [adminEmail, "ADMIN"],
+    ] as const) {
+      await prisma.user.create({
+        data: {
+          email,
+          role,
+          fullName: "Invoice test user",
+          status: "ACTIVE",
+          passwordHash: await bcrypt.hash(password, 10),
+        },
+      });
+    }
+    const owner = request.agent(app.getHttpServer());
+    const admin = request.agent(app.getHttpServer());
+    await owner
+      .post("/auth/login")
+      .send({ email: ownerEmail, password })
+      .expect(200);
+    await admin
+      .post("/auth/login")
+      .send({ email: adminEmail, password })
+      .expect(200);
+    await request(app.getHttpServer())
+      .post("/admin/invoice-recognition")
+      .expect(401);
+    await admin.post("/admin/invoice-recognition").expect(403);
+    await owner.post("/admin/invoice-recognition").expect(400);
+  });
 });
 
 function unique(): string {
