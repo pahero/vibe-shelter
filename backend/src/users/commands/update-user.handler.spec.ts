@@ -1,4 +1,4 @@
-import { NotFoundException } from "@nestjs/common";
+import { ConflictException, NotFoundException } from "@nestjs/common";
 import * as bcrypt from "bcrypt";
 import { PrismaService } from "../../database/prisma.service";
 import { runInTestTransaction } from "../../test-utils/test-db";
@@ -6,6 +6,26 @@ import { UpdateUserHandler } from "./update-user.handler";
 
 describe("UpdateUserHandler", () => {
   const owner = { id: "owner-actor", role: "OWNER" as const };
+  it("prevents changing the partition of a responsible user", async () => {
+    await runInTestTransaction(async (tx) => {
+      const user = await tx.user.create({
+        data: {
+          fullName: "Responsible",
+          email: `${crypto.randomUUID()}@example.com`,
+        },
+      });
+      await tx.organization.create({
+        data: { name: "Group", responsibleUserId: user.id },
+      });
+      await expect(
+        new UpdateUserHandler(tx as PrismaService).handle(
+          user.id,
+          { isTest: true },
+          owner,
+        ),
+      ).rejects.toThrow(ConflictException);
+    });
+  });
   it("updates provided fields and requires a password change after password replacement", async () => {
     await runInTestTransaction(async (tx) => {
       const user = await tx.user.create({

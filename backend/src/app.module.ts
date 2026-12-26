@@ -9,6 +9,8 @@ import { AdminModule } from "./admin/admin.module";
 import { LocationsModule } from "./locations/locations.module";
 import { CatsModule } from "./cats/cats.module";
 import { FlightsModule } from "./flights/flights.module";
+import { OrganizationsModule } from "./organizations/organizations.module";
+import { VetClinicsModule } from "./vet-clinics/vet-clinics.module";
 import { ScheduleModule } from "@nestjs/schedule";
 import { SentryModule } from "@sentry/nestjs/setup";
 import { APP_FILTER } from "@nestjs/core";
@@ -30,6 +32,8 @@ import { SentryGlobalFilter } from "@sentry/nestjs/setup";
     LocationsModule,
     CatsModule,
     FlightsModule,
+    OrganizationsModule,
+    VetClinicsModule,
   ],
   controllers: [AppController],
   providers: [

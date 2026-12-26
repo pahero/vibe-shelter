@@ -125,6 +125,41 @@ export type MutationResult = {
   id: string;
 };
 
+export type Organization = {
+  id: string;
+  name: string;
+  deletedAt: string | null;
+  responsibleUserId: string;
+  responsibleUser: {
+    id: string;
+    fullName: string;
+    email: string;
+    status: "ACTIVE" | "INACTIVE";
+    deletedAt: string | null;
+  };
+};
+
+export type VetClinic = {
+  id: string;
+  name: string;
+  deletedAt: string | null;
+  email: string | null;
+  phone: string | null;
+  address: string | null;
+};
+
+export type OrganizationInput = {
+  name: string;
+  responsibleUserId: string;
+};
+
+export type VetClinicInput = {
+  name: string;
+  email: string | null;
+  phone: string | null;
+  address: string | null;
+};
+
 export type User = {
   id: string;
   email: string;
@@ -611,6 +646,92 @@ async function uploadWithRetry<T>(
 
   throw new Error("Upload failed after retries");
 }
+
+export const directoryApi = {
+  async listOrganizations(includeDeleted = false): Promise<Organization[]> {
+    return handleResponse<Organization[]>(
+      await authenticatedFetch(
+        `${BACKEND_URL}/api/organizations${includeDeleted ? "?includeDeleted=true" : ""}`,
+      ),
+    );
+  },
+  async saveOrganization(
+    data: OrganizationInput,
+    id?: string,
+  ): Promise<MutationResult> {
+    return handleResponse<MutationResult>(
+      await authenticatedFetch(
+        `${BACKEND_URL}/api/organizations${id ? `/${encodeURIComponent(id)}` : ""}`,
+        {
+          method: id ? "PATCH" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(data),
+        },
+      ),
+    );
+  },
+  async deleteOrganization(id: string): Promise<void> {
+    return handleResponse<void>(
+      await authenticatedFetch(
+        `${BACKEND_URL}/api/organizations/${encodeURIComponent(id)}`,
+        { method: "DELETE" },
+      ),
+    );
+  },
+  async restoreOrganization(
+    id: string,
+    responsibleUserId?: string,
+  ): Promise<MutationResult> {
+    return handleResponse<MutationResult>(
+      await authenticatedFetch(
+        `${BACKEND_URL}/api/organizations/${encodeURIComponent(id)}/restore`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(responsibleUserId ? { responsibleUserId } : {}),
+        },
+      ),
+    );
+  },
+  async listVetClinics(includeDeleted = false): Promise<VetClinic[]> {
+    return handleResponse<VetClinic[]>(
+      await authenticatedFetch(
+        `${BACKEND_URL}/api/vet-clinics${includeDeleted ? "?includeDeleted=true" : ""}`,
+      ),
+    );
+  },
+  async saveVetClinic(
+    data: VetClinicInput,
+    id?: string,
+  ): Promise<MutationResult> {
+    return handleResponse<MutationResult>(
+      await authenticatedFetch(
+        `${BACKEND_URL}/api/vet-clinics${id ? `/${encodeURIComponent(id)}` : ""}`,
+        {
+          method: id ? "PATCH" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(data),
+        },
+      ),
+    );
+  },
+  async deleteVetClinic(id: string): Promise<void> {
+    return handleResponse<void>(
+      await authenticatedFetch(
+        `${BACKEND_URL}/api/vet-clinics/${encodeURIComponent(id)}`,
+        { method: "DELETE" },
+      ),
+    );
+  },
+  async restoreVetClinic(id: string): Promise<MutationResult> {
+    return handleResponse<MutationResult>(
+      await authenticatedFetch(
+        `${BACKEND_URL}/api/vet-clinics/${encodeURIComponent(id)}/restore`,
+        { method: "POST" },
+      ),
+    );
+  },
+};
 
 export const locationsApi = {
   async listLocations(

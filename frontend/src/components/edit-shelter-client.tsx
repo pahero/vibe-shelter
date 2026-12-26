@@ -5,6 +5,7 @@ import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faArrowLeft,
+  faAddressBook,
   faBoxArchive,
   faClockRotateLeft,
   faGear,
@@ -39,6 +40,7 @@ import {
 } from "@/lib/tag-colors";
 import { OwnerToolsClient } from "@/components/owner-tools-client";
 import { SelectWithChevron } from "@/components/select-with-chevron";
+import { PartnerDirectoryClient } from "@/components/partner-directory-client";
 
 const primaryButtonClass =
   "inline-flex min-h-10 items-center justify-center rounded-xl bg-[#d05a2c] px-4 text-sm font-semibold text-white transition hover:bg-[#b24a20] disabled:cursor-not-allowed disabled:opacity-60";
@@ -73,6 +75,7 @@ type ShelterSection =
   | "locations"
   | "tags"
   | "users"
+  | "partners"
   | "archiving"
   | "audit"
   | "owner-tools";
@@ -212,7 +215,10 @@ export function EditShelterClient({
     if (section === "users") {
       return;
     }
-    if (section === "owner-tools") return;
+    if (section === "owner-tools" || section === "partners") {
+      setIsLoading(false);
+      return;
+    }
     if (section === "archiving") {
       await loadArchivingReasons();
       return;
@@ -1356,6 +1362,7 @@ export function EditShelterClient({
             {activeSection === "users" && (
               <UserRegistrationClient currentUser={currentUser} />
             )}
+            {activeSection === "partners" && <PartnerDirectoryClient />}
 
             {activeSection === "archiving" && (
               <section className="space-y-3">
@@ -1663,6 +1670,7 @@ export function EditShelterClient({
               ["locations", "Locations", faLocationDot],
               ["tags", "Tags", faTags],
               ["users", "Users", faUsers],
+              ["partners", "Organizations and vet clinics", faAddressBook],
               ["archiving", "Archiving reasons", faBoxArchive],
               ["audit", "Audit history", faClockRotateLeft],
             ] as const),

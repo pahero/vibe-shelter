@@ -86,7 +86,7 @@ describe("ArchiveLocationHandler", () => {
       ).rejects.toThrow(ConflictException);
       await expect(
         tx.location.findUniqueOrThrow({ where: { id: assigned.id } }),
-      ).resolves.toMatchObject({ deletedAt: null, version: 1 });
+      ).resolves.toMatchObject({ deletedAt: null, version: 0 });
     });
   });
 
