@@ -45,11 +45,44 @@ model User {
   refreshTokens                   RefreshToken[]
   pushSubscriptions               PushSubscription[]
   favoriteCats                    CatFavorite[]
+  responsibleOrganizations        Organization[]
 
   @@index([status])
   @@index([role])
   @@index([email])
   @@index([deletedAt])
+}
+
+model Organization {
+  id                String   @id @default(cuid())
+  name              String
+  responsibleUserId String
+  responsibleUser   User     @relation(fields: [responsibleUserId], references: [id], onDelete: Restrict)
+  isTest            Boolean  @default(false)
+  deletedAt         DateTime?
+  version           Int      @default(0)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  auditEvents       AuditEvent[]
+
+  @@index([responsibleUserId])
+  @@index([isTest, deletedAt])
+}
+
+model VetClinic {
+  id        String   @id @default(cuid())
+  name      String
+  email     String?
+  phone     String?
+  address   String?
+  isTest    Boolean  @default(false)
+  deletedAt DateTime?
+  version   Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  auditEvents AuditEvent[]
+
+  @@index([isTest, deletedAt])
 }
 
 model RefreshToken {
@@ -469,6 +502,10 @@ model FlightCatAssignment {
 
 model AuditEvent {
   id                          String               @id @default(cuid())
+  organizationId              String?
+  organization                Organization?        @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  vetClinicId                 String?
+  vetClinic                   VetClinic?           @relation(fields: [vetClinicId], references: [id], onDelete: SetNull)
   catId                       String?
   cat                         Cat?                 @relation("auditCats", fields: [catId], references: [id], onDelete: Cascade)
   flightId                    String?
@@ -515,6 +552,8 @@ model AuditEvent {
   treatmentAdministrationDate DateTime?            @db.Date
 
   @@index([catId, occurredAt])
+  @@index([organizationId])
+  @@index([vetClinicId])
   @@index([flightId, createdAt])
   @@index([locationId])
   @@index([relatedLocationId])

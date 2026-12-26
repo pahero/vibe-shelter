@@ -21,6 +21,37 @@ beforeEach(() => {
   vi.restoreAllMocks();
 });
 
+it("opens the organizations and vet clinics section", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/api/locations"))
+        return Response.json({ data: [], total: 0, skip: 0, limit: 100 });
+      if (
+        url.includes("/admin/users") ||
+        url.endsWith("/users") ||
+        url.includes("/api/organizations") ||
+        url.includes("/api/vet-clinics")
+      )
+        return Response.json([]);
+      throw new Error(`Unexpected request ${url}`);
+    }),
+  );
+  render(<EditShelterClient currentUser={{ id: "admin", role: "admin" }} />);
+  fireEvent.click(
+    await screen.findByRole("button", {
+      name: "Organizations and vet clinics",
+    }),
+  );
+  expect(
+    await screen.findByRole("heading", { name: "Organizations", level: 2 }),
+  ).toBeVisible();
+  expect(
+    screen.getByRole("heading", { name: "Vet clinics", level: 2 }),
+  ).toBeVisible();
+});
+
 it("shows a yellow star only for favorite locations and sublocations", async () => {
   vi.stubGlobal(
     "fetch",

@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
@@ -82,6 +83,20 @@ export class UpdateUserHandler {
           version: { increment: 1 },
         },
       });
+      if (data.isTest !== undefined) {
+        const organization = await tx.organization.findFirst({
+          where: {
+            responsibleUserId: id,
+            deletedAt: null,
+            isTest: { not: data.isTest },
+          },
+          select: { id: true },
+        });
+        if (organization)
+          throw new ConflictException(
+            "Reassign the user's organizations before changing their partition",
+          );
+      }
       return { id };
     });
   }

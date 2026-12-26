@@ -4,7 +4,7 @@ export function runInNewTransaction<T>(
   prisma: PrismaClient | Prisma.TransactionClient,
   callback: (tx: Prisma.TransactionClient) => Promise<T>,
 ): Promise<T> {
-  if (prisma instanceof PrismaClient) {
+  if ("$transaction" in prisma) {
     return prisma.$transaction(callback);
   } else {
     return callback(prisma);

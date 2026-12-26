@@ -73,6 +73,8 @@ export class ListAllCatHistoryQuery {
     const { skip, limit } = this.validatePagination(input.skip, input.limit);
     const eventScope: Prisma.AuditEventWhereInput = {
       isTest: input.currentUserIsTest ?? false,
+      organizationId: null,
+      vetClinicId: null,
     };
 
     const userId = input.userId?.trim();

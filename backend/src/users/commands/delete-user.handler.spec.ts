@@ -1,9 +1,25 @@
-import { NotFoundException } from "@nestjs/common";
+import { ConflictException, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../../database/prisma.service";
 import { runInTestTransaction } from "../../test-utils/test-db";
 import { DeleteUserHandler } from "./delete-user.handler";
 
 describe("DeleteUserHandler", () => {
+  it("requires reassignment of active organizations", async () => {
+    await runInTestTransaction(async (tx) => {
+      const user = await tx.user.create({
+        data: {
+          fullName: "Responsible",
+          email: `${crypto.randomUUID()}@example.com`,
+        },
+      });
+      await tx.organization.create({
+        data: { name: "Organization", responsibleUserId: user.id },
+      });
+      await expect(
+        new DeleteUserHandler(tx as PrismaService).handle(user.id),
+      ).rejects.toThrow(ConflictException);
+    });
+  });
   it("soft-deletes the user and advances the token", async () => {
     await runInTestTransaction(async (tx) => {
       const user = await tx.user.create({
