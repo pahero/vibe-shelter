@@ -19,6 +19,7 @@ import {
   faClockRotateLeft,
   faDownload,
   faEllipsis,
+  faFileInvoiceDollar,
   faImages,
   faListCheck,
   faNotesMedical,
@@ -43,6 +44,7 @@ import { CatTreatments } from "@/components/cat-treatments";
 import { CatMedicalNotes } from "@/components/cat-medical-notes";
 import { CatVaccinations } from "@/components/cat-vaccinations";
 import { CatParasiteTreatments } from "@/components/cat-parasite-treatments";
+import { CatTransactions } from "@/components/cat-transactions";
 import { ContextMenu } from "@/components/context-menu";
 import { MediaThumbnail } from "@/components/media-thumbnail";
 import { MediaThumbnailGrid } from "@/components/media-thumbnail-grid";
@@ -278,10 +280,15 @@ export default function CatProfilePage() {
   >(null);
   const [isFlightCandidate, setIsFlightCandidate] = useState(false);
   const [isSectionMenuOpen, setIsSectionMenuOpen] = useState(false);
-  const [selectedSection, setSelectedSection] = useState<string>("profile");
+  const [requestedSection, setSelectedSection] = useState("profile");
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
   const role = currentUser?.role;
   const canEdit = role === "staff" || role === "admin" || role === "owner";
+  const canViewTransactions = role === "admin" || role === "owner";
+  const selectedSection =
+    requestedSection === "transactions" && !canViewTransactions
+      ? "profile"
+      : requestedSection;
   const [trelloUrlDraft, setTrelloUrlDraft] = useState("");
   const [isSavingTrelloUrl, setIsSavingTrelloUrl] = useState(false);
   const [trelloUrlError, setTrelloUrlError] = useState<string | null>(null);
@@ -331,6 +338,7 @@ export default function CatProfilePage() {
       "medical-notes",
       "tasks",
       "history",
+      "transactions",
     ];
     const hashSection = window.location.hash.slice(1);
     if (sectionIds.includes(hashSection)) {
@@ -2821,6 +2829,9 @@ export default function CatProfilePage() {
                 />
               </div>
             )}
+            {selectedSection === "transactions" && canViewTransactions && (
+              <CatTransactions key={cat.id} catId={cat.id} />
+            )}
           </div>
         )}
 
@@ -2865,7 +2876,7 @@ export default function CatProfilePage() {
                     aria-expanded={isSectionMenuOpen}
                     aria-label="More sections"
                     title="More sections"
-                    className={`flex h-10 w-10 items-center justify-center rounded-xl text-white transition md:h-11 md:w-11 ${["vaccinations", "medical-notes", "parasite-treatments", "tasks", "history"].includes(selectedSection) ? "bg-[#b24a20] ring-2 ring-[#d05a2c]/30" : "bg-[#d05a2c] hover:bg-[#b24a20]"}`}
+                    className={`flex h-10 w-10 items-center justify-center rounded-xl text-white transition md:h-11 md:w-11 ${["vaccinations", "medical-notes", "parasite-treatments", "tasks", "history", "transactions"].includes(selectedSection) ? "bg-[#b24a20] ring-2 ring-[#d05a2c]/30" : "bg-[#d05a2c] hover:bg-[#b24a20]"}`}
                   >
                     <FontAwesomeIcon icon={faEllipsis} aria-hidden="true" />
                   </button>
@@ -2878,6 +2889,9 @@ export default function CatProfilePage() {
                 ["medical-notes", "Medical notes", faNotesMedical],
                 ["tasks", "Reminders", faListCheck],
                 ["history", "Audit", faClockRotateLeft],
+                ...(canViewTransactions
+                  ? [["transactions", "Transactions", faFileInvoiceDollar]]
+                  : []),
               ].map(([id, label, icon]) => (
                 <button
                   key={id as string}

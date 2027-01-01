@@ -329,6 +329,8 @@ export type CatDocument = {
 };
 
 export type CatHistoryEvent = {
+  catTransaction?: { id: string; description: string; deleted: boolean } | null;
+  invoice?: { id: string; fileName: string; deleted: boolean } | null;
   id: string;
   catId: string | null;
   catName: string | null;
@@ -375,6 +377,28 @@ export type CatHistoryResponse = {
   total: number;
   skip: number;
   limit: number;
+};
+
+export type CatTransactionsResponse = {
+  data: {
+    id: string;
+    description: string;
+    organizationName: string;
+    vetClinicName: string;
+    quantity: string;
+    unitPrice: string;
+    total: string;
+    createdAt: string;
+  }[];
+  total: number;
+  skip: number;
+  limit: number;
+  balance: string;
+  organizationBalances: {
+    organizationId: string;
+    organizationName: string;
+    balance: string;
+  }[];
 };
 
 export type ListCatsParams = {
@@ -1249,6 +1273,22 @@ export const catsApi = {
       },
     );
     return handleResponse<CatHistoryResponse>(response);
+  },
+
+  async listTransactions(
+    id: string,
+    params: { skip: number; limit: number },
+    signal?: AbortSignal,
+  ): Promise<CatTransactionsResponse> {
+    const query = new URLSearchParams({
+      skip: String(params.skip),
+      limit: String(params.limit),
+    });
+    const response = await authenticatedFetch(
+      `${BACKEND_URL}/api/cats/${encodeURIComponent(id)}/transactions?${query}`,
+      { signal },
+    );
+    return handleResponse<CatTransactionsResponse>(response);
   },
 
   async listAllHistory(params?: {

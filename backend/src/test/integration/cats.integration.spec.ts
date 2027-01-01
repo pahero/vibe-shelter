@@ -55,6 +55,94 @@ describe("Cats endpoints", () => {
     authUser = auth.user;
   });
 
+  it("restricts cat transactions to admins and owners and paginates exact balances", async () => {
+    const admin = await createAuthenticatedAgent(app, prisma, false, "ADMIN");
+    const owner = await createAuthenticatedAgent(app, prisma, false, "OWNER");
+    const staff = await createAuthenticatedAgent(app, prisma, false, "STAFF");
+    const viewer = await createAuthenticatedAgent(app, prisma, false, "VIEWER");
+    const testAdmin = await createAuthenticatedAgent(
+      app,
+      prisma,
+      true,
+      "ADMIN",
+    );
+    const cat = await createCat(prisma, { name: unique("transaction-cat") });
+    const organization = await prisma.organization.create({
+      data: {
+        name: unique("transaction-org"),
+        responsibleUserId: admin.user.id,
+      },
+    });
+    const clinic = await prisma.vetClinic.create({
+      data: { name: unique("transaction-clinic") },
+    });
+    await prisma.catTransaction.createMany({
+      data: [
+        {
+          catId: cat.id,
+          organizationId: organization.id,
+          vetClinicId: clinic.id,
+          createdById: admin.user.id,
+          description: "Expense",
+          quantity: 1,
+          unitPrice: "0.10",
+          total: "0.10",
+        },
+        {
+          catId: cat.id,
+          organizationId: organization.id,
+          vetClinicId: clinic.id,
+          createdById: admin.user.id,
+          description: "Credit",
+          quantity: 1,
+          unitPrice: "-0.03",
+          total: "-0.03",
+        },
+        {
+          catId: cat.id,
+          organizationId: organization.id,
+          vetClinicId: clinic.id,
+          createdById: admin.user.id,
+          description: "Deleted",
+          quantity: 1,
+          unitPrice: 50,
+          total: 50,
+          deletedAt: new Date(),
+        },
+      ],
+    });
+    const path = `/api/cats/${cat.id}/transactions`;
+    await request(app.getHttpServer()).get(path).expect(401);
+    await staff.agent.get(path).expect(403);
+    await viewer.agent.get(path).expect(403);
+    await testAdmin.agent.get(path).expect(404);
+    await admin.agent
+      .get(`${path}?skip=0&limit=1`)
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body).toMatchObject({
+          total: 2,
+          balance: "0.07",
+          skip: 0,
+          limit: 1,
+          organizationBalances: [
+            {
+              organizationId: organization.id,
+              organizationName: organization.name,
+              balance: "0.07",
+            },
+          ],
+        });
+        expect(body.data).toHaveLength(1);
+      });
+    await owner.agent
+      .get(`${path}?skip=1&limit=1`)
+      .expect(200)
+      .expect(({ body }) => expect(body.data).toHaveLength(1));
+    await admin.agent.get(`${path}?limit=101`).expect(400);
+    await admin.agent.get(`${path}?skip=-1`).expect(400);
+  });
+
   it("restricts shelter-management mutations to Admins and Owners", async () => {
     const staff = await createAuthenticatedAgent(app, prisma, false, "STAFF");
     await staff.agent

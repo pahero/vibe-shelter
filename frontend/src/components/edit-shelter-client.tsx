@@ -9,6 +9,7 @@ import {
   faBoxArchive,
   faClockRotateLeft,
   faGear,
+  faFileInvoice,
   faLocationDot,
   faPen,
   faPlus,
@@ -39,6 +40,7 @@ import {
   tagChipStyle,
 } from "@/lib/tag-colors";
 import { OwnerToolsClient } from "@/components/owner-tools-client";
+import { InvoiceRecognitionClient } from "@/components/invoice-recognition-client";
 import { SelectWithChevron } from "@/components/select-with-chevron";
 import { PartnerDirectoryClient } from "@/components/partner-directory-client";
 
@@ -76,6 +78,7 @@ type ShelterSection =
   | "tags"
   | "users"
   | "partners"
+  | "invoices"
   | "archiving"
   | "audit"
   | "owner-tools";
@@ -215,7 +218,11 @@ export function EditShelterClient({
     if (section === "users") {
       return;
     }
-    if (section === "owner-tools" || section === "partners") {
+    if (
+      section === "owner-tools" ||
+      section === "partners" ||
+      section === "invoices"
+    ) {
       setIsLoading(false);
       return;
     }
@@ -1363,6 +1370,7 @@ export function EditShelterClient({
               <UserRegistrationClient currentUser={currentUser} />
             )}
             {activeSection === "partners" && <PartnerDirectoryClient />}
+            {activeSection === "invoices" && <InvoiceRecognitionClient />}
 
             {activeSection === "archiving" && (
               <section className="space-y-3">
@@ -1671,6 +1679,7 @@ export function EditShelterClient({
               ["tags", "Tags", faTags],
               ["users", "Users", faUsers],
               ["partners", "Organizations and vet clinics", faAddressBook],
+              ["invoices", "Invoices", faFileInvoice],
               ["archiving", "Archiving reasons", faBoxArchive],
               ["audit", "Audit history", faClockRotateLeft],
             ] as const),

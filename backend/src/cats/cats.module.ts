@@ -60,6 +60,7 @@ import { GetCatCardHandler } from "./queries/get-cat-card.handler";
 import { ListCatWeightsHandler } from "./queries/list-cat-weights.handler";
 import { ListCatPhotosHandler } from "./queries/list-cat-photos.handler";
 import { ListCatDocumentsHandler } from "./queries/list-cat-documents.handler";
+import { ListCatTransactionsHandler } from "./queries/list-cat-transactions.handler";
 import { UpdateCatHandler } from "./commands/update-cat.handler";
 import { UpdateCatNameNumberHandler } from "./commands/update-cat-name-number.handler";
 import { CreateCatTagHandler } from "./commands/create-cat-tag.handler";
@@ -158,6 +159,7 @@ import { TrelloClient } from "./import/trello-client";
     ListCatWeightsHandler,
     ListCatPhotosHandler,
     ListCatDocumentsHandler,
+    ListCatTransactionsHandler,
     UpdateCatHandler,
     UpdateCatNameNumberHandler,
     CreateCatTagHandler,

@@ -237,18 +237,24 @@ state can be recreated.
 
 PostgreSQL, Garage, frontend, and backend ports intentionally are not exposed
 on the VM. Administrative access should use `docker compose exec` over SSH.
-# Invoice recognition prototype
+# Clinic invoice import
 
 Set `OPENROUTER_API_KEY` and `OPENROUTER_MODEL` in the backend environment
 (`backend/.env` for local development or the Compose environment file for
-deployment). Choose a model that supports JSON responses. The owner-only
-prototype is under Shelter management → Owner tools.
+deployment). Choose a model that supports JSON responses. Admins and owners can
+import and download invoices under Shelter management → Invoices.
 
-The endpoint is `POST /admin/invoice-recognition`, authenticated as an owner,
+The endpoint is `POST /admin/invoice-recognition`, authenticated as an admin or owner,
 with a multipart `file` field containing a PDF (maximum 10 MB and 20 pages).
 It returns `positions` with `description`, `quantity`,
-`unitPrice`, and `amount`. Numeric values may be null. The PDF itself is not
-stored by this feature; the PDF is sent to OpenRouter, Mistral OCR, and the
+`unitPrice`, and `amount`. Numeric values may be null. Recognition does not
+store the PDF; it is sent to OpenRouter, Mistral OCR, and the
 selected model provider as applicable. Mistral OCR charges per page. Its parsing
 may include hidden text, so results should be compared with the source.
+
+On confirmation, `POST /api/invoices` stores the original PDF in the private
+S3 bucket under `invoices/` and saves the invoice and its euro-denominated cat
+transactions together. Each transaction records its organization, clinic, and
+creator. The hourly storage cleanup removes orphaned invoice PDFs
+after the configured grace period. Apply the invoice migrations before deploying.
 

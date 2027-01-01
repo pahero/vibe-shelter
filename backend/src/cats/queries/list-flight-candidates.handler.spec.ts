@@ -74,7 +74,7 @@ describe("ListFlightCandidatesHandler", () => {
           vaccinations: {
             create: {
               date: new Date("2026-11-01"),
-              validFrom: new Date("2027-01-01"),
+              validFrom: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
               type: "RABIES",
               vaccineName: "Future rabies",
             },
