@@ -135,4 +135,47 @@ describe("CatPhotoCleanupService", () => {
       expect(remainingKeys).not.toContain(danglingKey);
     });
   });
+
+  it("keeps invoice PDFs while deleting unreferenced objects", async () => {
+    await runInTestTransaction(async (tx) => {
+      const service = new CatPhotoCleanupService(
+        tx as PrismaService,
+        photoUrls,
+        config,
+      );
+      const prefix = "invoices/";
+      config.set("S3_DANGLING_PHOTO_CLEANUP_GRACE_MS", "1");
+      const user = await tx.user.create({
+        data: { email: `${crypto.randomUUID()}@example.com`, fullName: "User" },
+      });
+      const organization = await tx.organization.create({
+        data: { name: "Organization", responsibleUserId: user.id },
+      });
+      const clinic = await tx.vetClinic.create({ data: { name: "Clinic" } });
+      const key = `${prefix}invoice.pdf`;
+      const danglingKey = `${prefix}dangling.pdf`;
+      await photoUrls.uploadPdf(key, Buffer.from("%PDF-1.7\ninvoice"));
+      await photoUrls.uploadPdf(danglingKey, Buffer.from("%PDF-1.7\ndangling"));
+      await tx.invoice.create({
+        data: {
+          vetClinicId: clinic.id,
+          organizationId: organization.id,
+          pdfHash: crypto.randomUUID(),
+          pdfKey: key,
+          fileName: "invoice.pdf",
+        },
+      });
+      await new Promise((resolve) => setTimeout(resolve, 1_000));
+
+      const result = await service.cleanupDanglingPhotos();
+
+      expect(result.deleted).toBe(1);
+      expect(result.skippedReferenced).toBe(1);
+      const remaining = (await photoUrls.listPhotoObjects(prefix)).map(
+        (object) => object.key,
+      );
+      expect(remaining).toContain(key);
+      expect(remaining).not.toContain(danglingKey);
+    });
+  });
 });

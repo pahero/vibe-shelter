@@ -238,6 +238,26 @@ export class CatPhotoUrlService {
     await this.deletePhoto(key);
   }
 
+  async uploadPdf(key: string, body: Buffer): Promise<void> {
+    if (!this.bucketName) throw new Error("S3 bucket is not configured");
+    await this.client.send(
+      new PutObjectCommand({
+        Bucket: this.bucketName,
+        Key: key,
+        Body: body,
+        ContentType: "application/pdf",
+      }),
+    );
+  }
+
+  async downloadPdf(key: string): Promise<Uint8Array> {
+    const object = await this.client.send(
+      new GetObjectCommand({ Bucket: this.bucketName, Key: key }),
+    );
+    if (!object.Body) throw new Error("S3 returned an empty PDF response");
+    return object.Body.transformToByteArray();
+  }
+
   async listPhotoObjects(
     prefix: string,
   ): Promise<Array<{ key: string; lastModified: Date | null }>> {

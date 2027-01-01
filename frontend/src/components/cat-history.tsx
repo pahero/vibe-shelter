@@ -5,6 +5,21 @@ import { CatProfileSectionHeader } from "@/components/cat-profile-section-header
 
 const eventLabels: Record<string, string> = {
   cat_created: "Cat created",
+  cat_transaction_created: "Transaction created",
+  cat_transaction_deleted: "Transaction deleted",
+  cat_transaction_restored: "Transaction restored",
+  cat_transaction_cat_changed: "Cat changed",
+  cat_transaction_description_changed: "Description changed",
+  cat_transaction_quantity_changed: "Quantity changed",
+  cat_transaction_unit_price_changed: "Unit price changed",
+  cat_transaction_total_changed: "Total changed",
+  cat_transaction_vet_clinic_changed: "Vet clinic changed",
+  cat_transaction_organization_changed: "Organization changed",
+  invoice_created: "Invoice created",
+  invoice_deleted: "Invoice deleted",
+  invoice_restored: "Invoice restored",
+  invoice_vet_clinic_changed: "Vet clinic changed",
+  invoice_organization_changed: "Organization changed",
   cat_archived: "Cat archived",
   cat_dearchived: "Cat restored",
   flight_created: "Flight created",
@@ -58,6 +73,19 @@ export function auditEventStyle(eventType: string): string {
 export function auditEventLabel(event: CatHistoryEvent): string {
   const label =
     eventLabels[event.eventType] ?? event.eventType.replaceAll("_", " ");
+  const action = event.eventType.split("_").at(-1);
+  if (event.catTransaction) {
+    const title = `Transaction ${event.catTransaction.description}`;
+    return action === "created" || action === "deleted" || action === "restored"
+      ? `${title} ${action}`
+      : `${title} · ${label}`;
+  }
+  if (event.invoice) {
+    const title = `Invoice ${event.invoice.fileName}`;
+    return action === "created" || action === "deleted" || action === "restored"
+      ? `${title} ${action}`
+      : `${title} · ${label}`;
+  }
   if (event.treatmentShortName)
     return `Treatment ${event.treatmentShortName} · ${label}`;
   if (event.tagName) return `Tag ${event.tagName} · ${label}`;

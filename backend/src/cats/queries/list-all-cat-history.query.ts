@@ -4,6 +4,7 @@ import { CatPhotoUrlService } from "../cat-photo-url.service";
 import {
   ArchivingReasonEventDto,
   CatEventDto,
+  CatTransactionEventDto,
   CatFileEventDto,
   CatHistoryResponseDto,
   CatMedicalNoteEventDto,
@@ -16,6 +17,7 @@ import {
   FlightAuditEventDto,
   FlightCatAuditEventDto,
   FlightPhotoAuditEventDto,
+  InvoiceEventDto,
   LocationAuditEventDto,
   TagAuditEventDto,
 } from "../dto/cat-history.dto";
@@ -29,6 +31,7 @@ type ListAllCatHistoryInput = {
   skip?: number;
   limit?: number;
   currentUserIsTest?: boolean;
+  includeInvoiceAudit?: boolean;
 };
 
 const auditEventInclude = {
@@ -56,6 +59,8 @@ const auditEventInclude = {
   flightPhoto: { select: { id: true, key: true } },
   archivingReason: { select: { id: true, name: true } },
   cat: { select: { id: true, name: true, nameNumber: true } },
+  catTransaction: { select: { id: true, description: true, deletedAt: true } },
+  invoice: { select: { id: true, fileName: true, deletedAt: true } },
 } satisfies Prisma.AuditEventInclude;
 
 type AuditEvent = Prisma.AuditEventGetPayload<{
@@ -73,8 +78,19 @@ export class ListAllCatHistoryQuery {
     const { skip, limit } = this.validatePagination(input.skip, input.limit);
     const eventScope: Prisma.AuditEventWhereInput = {
       isTest: input.currentUserIsTest ?? false,
-      organizationId: null,
-      vetClinicId: null,
+      OR: input.includeInvoiceAudit
+        ? [
+            { organizationId: null, vetClinicId: null },
+            { invoiceId: { not: null } },
+          ]
+        : [
+            {
+              organizationId: null,
+              vetClinicId: null,
+              invoiceId: null,
+              catTransactionId: null,
+            },
+          ],
     };
 
     const userId = input.userId?.trim();
@@ -111,6 +127,8 @@ export class ListAllCatHistoryQuery {
 
     const events: (
       | CatEventDto
+      | CatTransactionEventDto
+      | InvoiceEventDto
       | CatFileEventDto
       | CatWeightEventDto
       | CatTagEventDto
@@ -129,6 +147,23 @@ export class ListAllCatHistoryQuery {
       auditEvents.map(async (event) => {
         const eventType = this.resolveEventType(event);
         switch (eventType) {
+          case "cat_transaction_created":
+          case "cat_transaction_deleted":
+          case "cat_transaction_restored":
+          case "cat_transaction_cat_changed":
+          case "cat_transaction_description_changed":
+          case "cat_transaction_quantity_changed":
+          case "cat_transaction_unit_price_changed":
+          case "cat_transaction_total_changed":
+          case "cat_transaction_organization_changed":
+          case "cat_transaction_vet_clinic_changed":
+            return this.toCatTransactionEventDto(event);
+          case "invoice_created":
+          case "invoice_deleted":
+          case "invoice_restored":
+          case "invoice_vet_clinic_changed":
+          case "invoice_organization_changed":
+            return this.toInvoiceEventDto(event, eventType);
           case "cat_created":
           case "cat_archived":
           case "cat_dearchived":
@@ -313,6 +348,37 @@ export class ListAllCatHistoryQuery {
       newValue: event.newValue,
       actorId: event.actorUser.id,
       actorFullName: event.actorUser.fullName ?? "Unnamed user",
+    };
+  }
+
+  private toCatTransactionEventDto(event: AuditEvent): CatTransactionEventDto {
+    return {
+      ...this.toCatEventDto(event),
+      catTransaction: event.catTransaction && {
+        id: event.catTransaction.id,
+        description: event.catTransaction.description,
+        deleted: event.catTransaction.deletedAt !== null,
+      },
+    };
+  }
+
+  private toInvoiceEventDto(
+    event: AuditEvent,
+    eventType: string,
+  ): InvoiceEventDto {
+    return {
+      id: event.id,
+      occurredAt: event.occurredAt.toISOString(),
+      eventType,
+      oldValue: event.oldValue,
+      newValue: event.newValue,
+      actorId: event.actorUser.id,
+      actorFullName: event.actorUser.fullName ?? "Unnamed user",
+      invoice: event.invoice && {
+        id: event.invoice.id,
+        fileName: event.invoice.fileName,
+        deleted: event.invoice.deletedAt !== null,
+      },
     };
   }
 

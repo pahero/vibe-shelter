@@ -65,8 +65,10 @@ import { UpdateCatNameNumberDto } from "./dto/update-cat-name-number.dto";
 import { SetCatFlightCandidateHandler } from "./commands/set-cat-flight-candidate.handler";
 import { ToggleCatFavoriteHandler } from "./commands/toggle-cat-favorite.handler";
 import { ListFavoriteCatsWithActiveTreatmentsHandler } from "./queries/list-favorite-cats-with-active-treatments.handler";
+import { ListCatTransactionsQueryDto } from "./dto/list-cat-transactions-query.dto";
+import { ListCatTransactionsHandler } from "./queries/list-cat-transactions.handler";
 
-type AuthenticatedUser = { id: string; isTest: boolean };
+type AuthenticatedUser = { id: string; isTest: boolean; role?: string };
 
 @Controller("api/cats")
 @UseGuards(JwtAuthGuard)
@@ -78,6 +80,7 @@ export class CatsController {
     private readonly listCatWeightsHandler: ListCatWeightsHandler,
     private readonly listCatPhotosHandler: ListCatPhotosHandler,
     private readonly listCatDocumentsHandler: ListCatDocumentsHandler,
+    private readonly listCatTransactionsHandler: ListCatTransactionsHandler,
     private readonly updateCatHandler: UpdateCatHandler,
     private readonly updateCatNameNumberHandler: UpdateCatNameNumberHandler,
     private readonly createCatTagHandler: CreateCatTagHandler,
@@ -201,6 +204,8 @@ export class CatsController {
       skip: skip === undefined ? undefined : Number(skip),
       limit: limit === undefined ? undefined : Number(limit),
       currentUserIsTest: currentUser?.isTest ?? false,
+      includeInvoiceAudit:
+        currentUser?.role === "ADMIN" || currentUser?.role === "OWNER",
     });
   }
 
@@ -292,7 +297,18 @@ export class CatsController {
       skip: skip === undefined ? undefined : Number(skip),
       limit: limit === undefined ? undefined : Number(limit),
       currentUserIsTest: user?.isTest ?? false,
+      includeInvoiceAudit: user?.role === "ADMIN" || user?.role === "OWNER",
     });
+  }
+
+  @Get(":id/transactions")
+  @Admin()
+  listTransactions(
+    @Param("id") id: string,
+    @Query() dto: ListCatTransactionsQueryDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.listCatTransactionsHandler.handle(dto.toQuery(id, user));
   }
 
   @Staff()
