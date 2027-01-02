@@ -1,0 +1,771 @@
+// use prisma-8
+// Contract inferred from the live database schema. Edit as needed, then run `prisma contract emit`.
+
+namespace public {
+  model CatArchivingReason {
+    id          String                        @id(map: "CatArchivingReason_pkey") @onCreate(cuid(2))
+    name        String
+    isTest      Boolean                       @default(false)
+    deletedAt   DateTime(storage: timestamp)?
+    version     Int                           @default(0)
+    createdAt   DateTime(storage: timestamp)  @default(now())
+    updatedAt   DateTime(storage: timestamp) @onCreate(now()) @onUpdate(now())
+    auditEvents AuditEvent[]
+    cats        Cat[]
+
+    @@index([deletedAt], map: "CatArchivingReason_deletedAt_idx")
+    @@index([isTest], map: "CatArchivingReason_isTest_idx")
+  }
+
+  model Location {
+    id                    String                        @id(map: "Location_pkey") @onCreate(cuid(2))
+    name                  String
+    isTest                Boolean                       @default(false)
+    status                pg.enum(LocationStatus)       @default("ACTIVE")
+    deletedAt             DateTime(storage: timestamp)?
+    version               Int                           @default(0)
+    createdAt             DateTime(storage: timestamp)  @default(now())
+    updatedAt             DateTime(storage: timestamp) @onCreate(now()) @onUpdate(now())
+    parentId              String?
+    isFavorite            Boolean                       @default(false)
+    cats                  Cat[]
+    locationOwners        LocationOwner[]
+    auditEvents           AuditEvent[]                  @relation(name: "AuditEvent_locationId_fkey")
+    auditEventsAuditEvent AuditEvent[]                  @relation(name: "AuditEvent_relatedLocationId_fkey")
+    parent                Location?                     @relation(name: "Location_parentId_fkey", fields: [parentId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "Location_parentId_fkey")
+    locations             Location[]                    @relation(name: "Location_parentId_fkey")
+
+    @@index([deletedAt], map: "Location_deletedAt_idx")
+    @@index([isTest], map: "Location_isTest_idx")
+    @@index([parentId], map: "Location_parentId_idx")
+    @@index([status], map: "Location_status_idx")
+  }
+
+  model User {
+    id                                  String                        @id(map: "User_pkey") @onCreate(cuid(2))
+    email                               citext.Citext()
+    fullName                            String
+    passwordHash                        String?
+    passwordChangeRequired              Boolean                       @default(false)
+    isTest                              Boolean                       @default(false)
+    status                              pg.enum(UserStatus)           @default("ACTIVE")
+    role                                pg.enum(UserRole)             @default("STAFF")
+    lastLoginAt                         DateTime(storage: timestamp)?
+    deletedAt                           DateTime(storage: timestamp)?
+    version                             Int                           @default(0)
+    createdAt                           DateTime(storage: timestamp)  @default(now())
+    updatedAt                           DateTime(storage: timestamp) @onCreate(now()) @onUpdate(now())
+    cats                                Cat[]
+    catFavorites                        CatFavorite[]
+    catMedicalNotes                     CatMedicalNote[]
+    catTasks                            CatTask[]
+    catTaskReceivers                    CatTaskReceiver[]
+    catTreatmentAdministrations         CatTreatmentAdministration[]
+    locationOwners                      LocationOwner[]
+    organizations                       Organization[]
+    pushSubscriptions                   PushSubscription[]
+    refreshTokens                       RefreshToken[]
+    taskNotifications                   TaskNotification[]
+    catTransactions                     CatTransactions[]
+    auditEvents                         AuditEvent[]                  @relation(name: "AuditEvent_actorUserId_fkey")
+    auditEventsAuditEvent               AuditEvent[]                  @relation(name: "AuditEvent_relatedUserId_fkey")
+    catDocuments                        CatDocument[]                 @relation(name: "CatDocument_createdByUserId_fkey")
+    catDocumentsCatDocument             CatDocument[]                 @relation(name: "CatDocument_deletedByUserId_fkey")
+    catPhotos                           CatPhoto[]                    @relation(name: "CatPhoto_createdByUserId_fkey")
+    catPhotosCatPhoto                   CatPhoto[]                    @relation(name: "CatPhoto_deletedByUserId_fkey")
+    catTreatments                       CatTreatment[]                @relation(name: "CatTreatment_createdByUserId_fkey")
+    catTreatmentsCatTreatment           CatTreatment[]                @relation(name: "CatTreatment_updatedByUserId_fkey")
+    parasiteTreatments                  ParasiteTreatment[]           @relation(name: "ParasiteTreatment_createdByUserId_fkey")
+    parasiteTreatmentsParasiteTreatment ParasiteTreatment[]           @relation(name: "ParasiteTreatment_updatedByUserId_fkey")
+    vaccinations                        Vaccination[]                 @relation(name: "Vaccination_createdByUserId_fkey")
+    vaccinationsVaccination             Vaccination[]                 @relation(name: "Vaccination_updatedByUserId_fkey")
+
+    @@index([deletedAt], map: "User_deletedAt_idx")
+    @@index([email], map: "User_email_idx")
+    @@index([email], map: "User_email_key", unique: true)
+    @@index([role], map: "User_role_idx")
+    @@index([status], map: "User_status_idx")
+  }
+
+  model Cat {
+    id                    String                            @id(map: "Cat_pkey") @onCreate(cuid(2))
+    name                  String
+    nameNumber            Int                               @default(1)
+    sex                   pg.enum(CatSex)                   @default("UNKNOWN")
+    color                 String?
+    estimatedBirthDate    DateTime(storage: timestamp)?
+    intakeDate            DateTime(storage: timestamp)?
+    intakeDetails         String?
+    microchipNumber       String?
+    adopterName           String?
+    adopterAddress        String?
+    felvFivTestDone       Boolean                           @default(false)
+    sterilizationStatus   pg.enum(SterilizationStatus)      @default("UNKNOWN")
+    archivedAt            DateTime(storage: timestamp)?
+    deletedAt             DateTime(storage: timestamp)?
+    version               Int                               @default(0)
+    archivingReasonId     String?
+    isTest                Boolean                           @default(false)
+    currentLocationId     String
+    createdByUserId       String?
+    primaryPhotoKey       String?
+    createdAt             DateTime(storage: timestamp)      @default(now())
+    updatedAt             DateTime(storage: timestamp) @onCreate(now()) @onUpdate(now())
+    passport              Boolean                           @default(false)
+    sponsorName           String?
+    primaryPhotoPositionY Float?
+    isFlightCandidate     Boolean                           @default(false)
+    concurrencyToken      String
+    intakeSource          pg.enum(CatIntakeSource)?
+    adopterCountry        pg.enum(CatAdopterCountry)?
+    trelloUrl             String?
+    preparationFeePrice   Decimal(precision: 10, scale: 2)?
+    preparationFeePaid    Boolean                           @default(false)
+    flightFeePrice        Decimal(precision: 10, scale: 2)?
+    flightFeePaid         Boolean                           @default(false)
+    prePayerName          String?
+    paidByAdopter         Boolean                           @default(false)
+    adoptionContract      Boolean                           @default(false)
+    adoptionForm          Boolean                           @default(false)
+    adopterDetails        String?
+    flightDetails         String?
+    traces                Boolean                           @default(false)
+    auditEvents           AuditEvent[]
+    catDocuments          CatDocument[]
+    catFavorites          CatFavorite[]
+    catMedicalNotes       CatMedicalNote[]
+    catPhotos             CatPhoto[]
+    catTagOnCats          CatTagOnCat[]
+    catTasks              CatTask[]
+    catTreatments         CatTreatment[]
+    catWeights            CatWeight[]
+    flightCatAssignments  FlightCatAssignment[]
+    parasiteTreatments    ParasiteTreatment[]
+    vaccinations          Vaccination[]
+    catTransactions       CatTransactions[]
+    archivingReason       CatArchivingReason?               @relation(fields: [archivingReasonId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "Cat_archivingReasonId_fkey")
+    createdByUser         User?                             @relation(fields: [createdByUserId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "Cat_createdByUserId_fkey")
+    currentLocation       Location                          @relation(fields: [currentLocationId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "Cat_currentLocationId_fkey")
+
+    @@index([archivedAt], map: "Cat_archivedAt_idx")
+    @@index([archivingReasonId], map: "Cat_archivingReasonId_idx")
+    @@index([createdByUserId], map: "Cat_createdByUserId_idx")
+    @@index([currentLocationId], map: "Cat_currentLocationId_idx")
+    @@index([deletedAt], map: "Cat_deletedAt_idx")
+    @@index([intakeDate], map: "Cat_intakeDate_idx")
+    @@index([isTest], map: "Cat_isTest_idx")
+    @@index([microchipNumber], map: "Cat_microchipNumber_key", unique: true)
+    @@index([name], map: "Cat_name_idx")
+    @@index([name, nameNumber, isTest], map: "Cat_name_nameNumber_isTest_key", unique: true)
+    @@index([trelloUrl], map: "Cat_trelloUrl_key", unique: true)
+  }
+
+  model CatDocument {
+    id              String                        @id(map: "CatDocument_pkey") @onCreate(cuid(2))
+    catId           String
+    key             String
+    fileName        String
+    createdByUserId String?
+    deletedByUserId String?
+    deletedAt       DateTime(storage: timestamp)?
+    version         Int                           @default(1)
+    createdAt       DateTime(storage: timestamp)  @default(now())
+    updatedAt       DateTime(storage: timestamp) @onCreate(now()) @onUpdate(now())
+    auditEvents     AuditEvent[]
+    cat             Cat                           @relation(fields: [catId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "CatDocument_catId_fkey")
+    createdByUser   User?                         @relation(name: "CatDocument_createdByUserId_fkey", fields: [createdByUserId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "CatDocument_createdByUserId_fkey")
+    deletedByUser   User?                         @relation(name: "CatDocument_deletedByUserId_fkey", fields: [deletedByUserId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "CatDocument_deletedByUserId_fkey")
+
+    @@index([catId], map: "CatDocument_catId_idx")
+    @@index([createdAt], map: "CatDocument_createdAt_idx")
+    @@index([createdByUserId], map: "CatDocument_createdByUserId_idx")
+    @@index([deletedAt], map: "CatDocument_deletedAt_idx")
+    @@index([deletedByUserId], map: "CatDocument_deletedByUserId_idx")
+    @@index([key], map: "CatDocument_key_key", unique: true)
+  }
+
+  model CatMedicalNote {
+    id               String                        @id(map: "CatMedicalNote_pkey") @onCreate(cuid(2))
+    catId            String
+    date             Date
+    comment          String
+    createdByUserId  String?
+    deletedAt        DateTime(storage: timestamp)?
+    concurrencyToken String
+    createdAt        DateTime(storage: timestamp)  @default(now())
+    updatedAt        DateTime(storage: timestamp) @onCreate(now()) @onUpdate(now())
+    auditEvents      AuditEvent[]
+    cat              Cat                           @relation(fields: [catId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "CatMedicalNote_catId_fkey", index: "CatMedicalNote_catId_createdByUserId_date_key")
+    createdByUser    User?                         @relation(fields: [createdByUserId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "CatMedicalNote_createdByUserId_fkey")
+
+    @@index([catId, createdByUserId, date], map: "CatMedicalNote_catId_createdByUserId_date_key", unique: true)
+    @@index([catId, date], map: "CatMedicalNote_catId_date_idx")
+    @@index([createdByUserId], map: "CatMedicalNote_createdByUserId_idx")
+    @@index([deletedAt], map: "CatMedicalNote_deletedAt_idx")
+  }
+
+  model CatPhoto {
+    id              String                        @id(map: "CatPhoto_pkey") @onCreate(cuid(2))
+    catId           String
+    key             String
+    previewKey      String?
+    createdByUserId String?
+    deletedByUserId String?
+    deletedAt       DateTime(storage: timestamp)?
+    version         Int                           @default(0)
+    createdAt       DateTime(storage: timestamp)  @default(now())
+    fileName        String                        @default("cat-photo.jpg")
+    auditEvents     AuditEvent[]
+    cat             Cat                           @relation(fields: [catId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "CatPhoto_catId_fkey")
+    createdByUser   User?                         @relation(name: "CatPhoto_createdByUserId_fkey", fields: [createdByUserId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "CatPhoto_createdByUserId_fkey")
+    deletedByUser   User?                         @relation(name: "CatPhoto_deletedByUserId_fkey", fields: [deletedByUserId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "CatPhoto_deletedByUserId_fkey")
+
+    @@index([catId], map: "CatPhoto_catId_idx")
+    @@index([createdAt], map: "CatPhoto_createdAt_idx")
+    @@index([createdByUserId], map: "CatPhoto_createdByUserId_idx")
+    @@index([deletedAt], map: "CatPhoto_deletedAt_idx")
+    @@index([deletedByUserId], map: "CatPhoto_deletedByUserId_idx")
+    @@index([key], map: "CatPhoto_key_key", unique: true)
+  }
+
+  model CatTag {
+    id           String                        @id(map: "CatTag_pkey") @onCreate(cuid(2))
+    name         String
+    color        String                        @default("#ffb38a")
+    isTest       Boolean                       @default(false)
+    deletedAt    DateTime(storage: timestamp)?
+    version      Int                           @default(0)
+    createdAt    DateTime(storage: timestamp)  @default(now())
+    auditEvents  AuditEvent[]
+    catTagOnCats CatTagOnCat[]
+
+    @@index([deletedAt], map: "CatTag_deletedAt_idx")
+    @@index([isTest], map: "CatTag_isTest_idx")
+    @@index([name], map: "CatTag_name_idx")
+  }
+
+  model Vaccination {
+    id               String                        @id(map: "Vaccination_pkey") @onCreate(cuid(2))
+    catId            String
+    _type            pg.enum(VaccinationType)      @map("type")
+    date             Date
+    nextDueDate      Date?
+    vaccineName      String
+    deletedAt        DateTime(storage: timestamp)?
+    concurrencyToken String
+    createdAt        DateTime(storage: timestamp)  @default(now())
+    updatedAt        DateTime(storage: timestamp) @onCreate(now()) @onUpdate(now())
+    createdByUserId  String?
+    updatedByUserId  String?
+    validFrom        Date?
+    auditEvents      AuditEvent[]
+    catTasks         CatTask[]
+    cat              Cat                           @relation(fields: [catId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "Vaccination_catId_fkey", index: "Vaccination_catId_date_idx")
+    createdByUser    User?                         @relation(name: "Vaccination_createdByUserId_fkey", fields: [createdByUserId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "Vaccination_createdByUserId_fkey")
+    updatedByUser    User?                         @relation(name: "Vaccination_updatedByUserId_fkey", fields: [updatedByUserId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "Vaccination_updatedByUserId_fkey")
+
+    @@index([catId, date], map: "Vaccination_catId_date_idx")
+    @@index([createdByUserId], map: "Vaccination_createdByUserId_idx")
+    @@index([deletedAt], map: "Vaccination_deletedAt_idx")
+    @@index([updatedByUserId], map: "Vaccination_updatedByUserId_idx")
+  }
+
+  model CatTask {
+    id                 String                        @id(map: "CatTask_pkey") @onCreate(cuid(2))
+    catId              String
+    comment            String
+    dueDate            DateTime(storage: timestamp)
+    deletedAt          DateTime(storage: timestamp)?
+    concurrencyToken   String
+    notificationSentAt DateTime(storage: timestamp)?
+    completedAt        DateTime(storage: timestamp)?
+    completedByUserId  String?
+    createdAt          DateTime(storage: timestamp)  @default(now())
+    updatedAt          DateTime(storage: timestamp) @onCreate(now()) @onUpdate(now())
+    vaccinationId      String?
+    auditEvents        AuditEvent[]
+    catTaskReceivers   CatTaskReceiver[]
+    taskNotifications  TaskNotification[]
+    cat                Cat                           @relation(fields: [catId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "CatTask_catId_fkey", index: "CatTask_catId_dueDate_idx")
+    completedByUser    User?                         @relation(fields: [completedByUserId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "CatTask_completedByUserId_fkey")
+    vaccination        Vaccination?                  @relation(fields: [vaccinationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "CatTask_vaccinationId_fkey")
+
+    @@index([catId, dueDate], map: "CatTask_catId_dueDate_idx")
+    @@index([completedByUserId], map: "CatTask_completedByUserId_idx")
+    @@index([deletedAt, completedAt, dueDate], map: "CatTask_deletedAt_completedAt_dueDate_idx")
+    @@index([deletedAt], map: "CatTask_deletedAt_idx")
+    @@index([notificationSentAt], map: "CatTask_notificationSentAt_idx")
+    @@index([vaccinationId], map: "CatTask_vaccinationId_idx")
+  }
+
+  model Organization {
+    id                String                        @id(map: "Organization_pkey") @onCreate(cuid(2))
+    name              String
+    responsibleUserId String
+    createdAt         DateTime(storage: timestamp)  @default(now())
+    updatedAt         DateTime(storage: timestamp) @onCreate(now()) @onUpdate(now())
+    isTest            Boolean                       @default(false)
+    deletedAt         DateTime(storage: timestamp)?
+    version           Int                           @default(0)
+    auditEvents       AuditEvent[]
+    invoices          Invoice[]
+    catTransactions   CatTransactions[]
+    responsibleUser   User                          @relation(fields: [responsibleUserId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "Organization_responsibleUserId_fkey")
+
+    @@index([isTest, deletedAt], map: "Organization_isTest_deletedAt_idx")
+    @@index([responsibleUserId], map: "Organization_responsibleUserId_idx")
+  }
+
+  model VetClinic {
+    id              String                        @id(map: "VetClinic_pkey") @onCreate(cuid(2))
+    name            String
+    email           String?
+    phone           String?
+    address         String?
+    createdAt       DateTime(storage: timestamp)  @default(now())
+    updatedAt       DateTime(storage: timestamp) @onCreate(now()) @onUpdate(now())
+    isTest          Boolean                       @default(false)
+    deletedAt       DateTime(storage: timestamp)?
+    version         Int                           @default(0)
+    auditEvents     AuditEvent[]
+    invoices        Invoice[]
+    catTransactions CatTransactions[]
+
+    @@index([isTest, deletedAt], map: "VetClinic_isTest_deletedAt_idx")
+  }
+
+  model Invoice {
+    id              String                           @id(map: "Invoice_pkey") @onCreate(cuid(2))
+    vetClinicId     String
+    organizationId  String
+    pdfHash         String
+    pdfKey          String
+    fileName        String
+    currency        String(storage: char, length: 3) @default("EUR")
+    isTest          Boolean                          @default(false)
+    createdAt       DateTime(storage: timestamp)     @default(now())
+    deletedAt       DateTime(storage: timestamp)?
+    version         Int                              @default(0)
+    auditEvents     AuditEvent[]
+    catTransactions CatTransactions[]
+    organization    Organization                     @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "Invoice_organizationId_fkey")
+    vetClinic       VetClinic                        @relation(fields: [vetClinicId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "Invoice_vetClinicId_fkey")
+
+    @@index([isTest, pdfHash], map: "Invoice_isTest_pdfHash_key", where: sql`("deletedAt" IS NULL)`, unique: true)
+    @@index([organizationId], map: "Invoice_organizationId_idx")
+    @@index([pdfKey], map: "Invoice_pdfKey_key", unique: true)
+    @@index([vetClinicId], map: "Invoice_vetClinicId_idx")
+  }
+
+  model CatTransactions {
+    id             String                           @id(map: "cat_transactions_pkey") @onCreate(cuid(2))
+    invoiceId      String?
+    catId          String
+    organizationId String
+    vetClinicId    String
+    createdById    String                           @map("created_by_id")
+    description    String
+    quantity       Decimal(precision: 12, scale: 3)
+    unitPrice      Decimal(precision: 12, scale: 2)
+    total          Decimal(precision: 12, scale: 2)
+    createdAt      DateTime(storage: timestamp)     @default(now())
+    deletedAt      DateTime(storage: timestamp)?
+    version        Int                              @default(0)
+    auditEvents    AuditEvent[]
+    cat            Cat                              @relation(fields: [catId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "cat_transactions_catId_fkey")
+    createdBy      User                             @relation(fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "cat_transactions_created_by_id_fkey")
+    invoice        Invoice?                         @relation(fields: [invoiceId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "cat_transactions_invoiceId_fkey")
+    organization   Organization                     @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "cat_transactions_organizationId_fkey")
+    vetClinic      VetClinic                        @relation(fields: [vetClinicId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "cat_transactions_vetClinicId_fkey")
+
+    @@index([catId], map: "cat_transactions_catId_idx")
+    @@index([catId, deletedAt, createdAt, id], map: "cat_transactions_cat_active_order_idx")
+    @@index([createdById], map: "cat_transactions_created_by_id_idx")
+    @@index([invoiceId], map: "cat_transactions_invoiceId_idx")
+    @@index([organizationId], map: "cat_transactions_organizationId_idx")
+    @@index([vetClinicId], map: "cat_transactions_vetClinicId_idx")
+    @@map("cat_transactions")
+  }
+
+  model CatTreatment {
+    id                          String                        @id(map: "CatTreatment_pkey") @onCreate(cuid(2))
+    catId                       String
+    shortName                   String
+    instructions                String?
+    startDate                   Date
+    endDate                     Date?
+    dosesPerDay                 Int
+    deletedAt                   DateTime(storage: timestamp)?
+    concurrencyToken            String
+    createdAt                   DateTime(storage: timestamp)  @default(now())
+    updatedAt                   DateTime(storage: timestamp) @onCreate(now()) @onUpdate(now())
+    createdByUserId             String?
+    updatedByUserId             String?
+    notificationSent            Boolean                       @default(false)
+    auditEvents                 AuditEvent[]
+    catTreatmentAdministrations CatTreatmentAdministration[]
+    taskNotifications           TaskNotification[]
+    cat                         Cat                           @relation(fields: [catId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "CatTreatment_catId_fkey", index: "CatTreatment_catId_createdAt_idx")
+    createdByUser               User?                         @relation(name: "CatTreatment_createdByUserId_fkey", fields: [createdByUserId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "CatTreatment_createdByUserId_fkey")
+    updatedByUser               User?                         @relation(name: "CatTreatment_updatedByUserId_fkey", fields: [updatedByUserId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "CatTreatment_updatedByUserId_fkey")
+
+    @@index([catId, createdAt], map: "CatTreatment_catId_createdAt_idx")
+    @@index([catId, startDate, endDate], map: "CatTreatment_catId_startDate_endDate_idx")
+    @@index([createdByUserId], map: "CatTreatment_createdByUserId_idx")
+    @@index([deletedAt], map: "CatTreatment_deletedAt_idx")
+    @@index([notificationSent, startDate], map: "CatTreatment_notificationSent_startDate_idx")
+    @@index([updatedByUserId], map: "CatTreatment_updatedByUserId_idx")
+  }
+
+  model CatWeight {
+    id          String                        @id(map: "CatWeight_pkey") @onCreate(cuid(2))
+    catId       String
+    weightKg    Float
+    measuredAt  DateTime(storage: timestamp)
+    deletedAt   DateTime(storage: timestamp)?
+    version     Int                           @default(0)
+    createdAt   DateTime(storage: timestamp)  @default(now())
+    auditEvents AuditEvent[]
+    cat         Cat                           @relation(fields: [catId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "CatWeight_catId_fkey")
+
+    @@index([catId], map: "CatWeight_catId_idx")
+    @@index([deletedAt], map: "CatWeight_deletedAt_idx")
+    @@index([measuredAt], map: "CatWeight_measuredAt_idx")
+  }
+
+  model Flight {
+    id                   String                        @id(map: "Flight_pkey") @onCreate(cuid(2))
+    date                 Date
+    airport              String
+    flightNumber         String?
+    flightParent         String?
+    isTest               Boolean                       @default(false)
+    deletedAt            DateTime(storage: timestamp)?
+    concurrencyToken     String
+    createdAt            DateTime(storage: timestamp)  @default(now())
+    updatedAt            DateTime(storage: timestamp) @onCreate(now()) @onUpdate(now())
+    comment              String?
+    archivedAt           DateTime(storage: timestamp)?
+    auditEvents          AuditEvent[]
+    flightCatAssignments FlightCatAssignment[]
+    flightPhotos         FlightPhoto[]
+
+    @@index([archivedAt], map: "Flight_archivedAt_idx")
+    @@index([date], map: "Flight_date_idx")
+    @@index([deletedAt], map: "Flight_deletedAt_idx")
+    @@index([isTest], map: "Flight_isTest_idx")
+  }
+
+  model FlightCatAssignment {
+    id               String                        @id(map: "FlightCatAssignment_pkey") @onCreate(cuid(2))
+    flightId         String
+    catId            String
+    f2fDone          Boolean                       @default(false)
+    tracesDone       Boolean                       @default(false)
+    deletedAt        DateTime(storage: timestamp)?
+    concurrencyToken String
+    createdAt        DateTime(storage: timestamp)  @default(now())
+    updatedAt        DateTime(storage: timestamp) @onCreate(now()) @onUpdate(now())
+    auditEvents      AuditEvent[]
+    cat              Cat                           @relation(fields: [catId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "FlightCatAssignment_catId_fkey", index: "FlightCatAssignment_catId_deletedAt_idx")
+    flight           Flight                        @relation(fields: [flightId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "FlightCatAssignment_flightId_fkey", index: "FlightCatAssignment_flightId_deletedAt_idx")
+
+    @@index([catId, deletedAt], map: "FlightCatAssignment_catId_deletedAt_idx")
+    @@index([concurrencyToken], map: "FlightCatAssignment_concurrencyToken_idx")
+    @@index([flightId, deletedAt], map: "FlightCatAssignment_flightId_deletedAt_idx")
+  }
+
+  model FlightPhoto {
+    id               String                        @id(map: "FlightPhoto_pkey") @onCreate(cuid(2))
+    flightId         String
+    key              String
+    previewKey       String?
+    deletedAt        DateTime(storage: timestamp)?
+    concurrencyToken String
+    createdAt        DateTime(storage: timestamp)  @default(now())
+    auditEvents      AuditEvent[]
+    flight           Flight                        @relation(fields: [flightId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "FlightPhoto_flightId_fkey", index: "FlightPhoto_flightId_deletedAt_idx")
+
+    @@index([concurrencyToken], map: "FlightPhoto_concurrencyToken_idx")
+    @@index([deletedAt], map: "FlightPhoto_deletedAt_idx")
+    @@index([flightId, deletedAt], map: "FlightPhoto_flightId_deletedAt_idx")
+    @@index([key], map: "FlightPhoto_key_key", unique: true)
+  }
+
+  model ParasiteTreatment {
+    id               String                         @id(map: "ParasiteTreatment_pkey") @onCreate(cuid(2))
+    catId            String
+    _type            pg.enum(ParasiteTreatmentType) @map("type")
+    date             Date
+    nextDueDate      Date?
+    productName      String
+    deletedAt        DateTime(storage: timestamp)?
+    concurrencyToken String
+    createdAt        DateTime(storage: timestamp)   @default(now())
+    updatedAt        DateTime(storage: timestamp) @onCreate(now()) @onUpdate(now())
+    createdByUserId  String?
+    updatedByUserId  String?
+    auditEvents      AuditEvent[]
+    cat              Cat                            @relation(fields: [catId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "ParasiteTreatment_catId_fkey", index: "ParasiteTreatment_catId_date_idx")
+    createdByUser    User?                          @relation(name: "ParasiteTreatment_createdByUserId_fkey", fields: [createdByUserId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "ParasiteTreatment_createdByUserId_fkey")
+    updatedByUser    User?                          @relation(name: "ParasiteTreatment_updatedByUserId_fkey", fields: [updatedByUserId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "ParasiteTreatment_updatedByUserId_fkey")
+
+    @@index([catId, date], map: "ParasiteTreatment_catId_date_idx")
+    @@index([createdByUserId], map: "ParasiteTreatment_createdByUserId_idx")
+    @@index([deletedAt], map: "ParasiteTreatment_deletedAt_idx")
+    @@index([updatedByUserId], map: "ParasiteTreatment_updatedByUserId_idx")
+  }
+
+  model AuditEvent {
+    id                          String                       @id(map: "AuditEvent_pkey") @onCreate(cuid(2))
+    catId                       String?
+    flightId                    String?
+    assignmentId                String?
+    locationId                  String?
+    tagId                       String?
+    archivingReasonId           String?
+    treatmentId                 String?
+    photoId                     String?
+    documentId                  String?
+    weightId                    String?
+    taskId                      String?
+    medicalNoteId               String?
+    actorUserId                 String
+    relatedUserId               String?
+    isTest                      Boolean                      @default(false)
+    eventType                   String
+    action                      String?
+    oldValue                    String?
+    newValue                    String?
+    occurredAt                  DateTime(storage: timestamp) @default(now())
+    createdAt                   DateTime(storage: timestamp) @default(now())
+    treatmentAdministrationDate Date?
+    vaccinationId               String?
+    parasiteTreatmentId         String?
+    flightPhotoId               String?
+    relatedLocationId           String?
+    organizationId              String?
+    vetClinicId                 String?
+    catTransactionId            String?
+    invoiceId                   String?
+    actorUser                   User                         @relation(name: "AuditEvent_actorUserId_fkey", fields: [actorUserId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "AuditEvent_actorUserId_fkey")
+    archivingReason             CatArchivingReason?          @relation(fields: [archivingReasonId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "AuditEvent_archivingReasonId_fkey", index: false)
+    assignment                  FlightCatAssignment?         @relation(fields: [assignmentId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "AuditEvent_assignmentId_fkey", index: false)
+    cat                         Cat?                         @relation(fields: [catId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "AuditEvent_catId_fkey", index: "AuditEvent_catId_occurredAt_idx")
+    catTransaction              CatTransactions?             @relation(fields: [catTransactionId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "AuditEvent_catTransactionId_fkey")
+    document                    CatDocument?                 @relation(fields: [documentId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "AuditEvent_documentId_fkey", index: false)
+    flight                      Flight?                      @relation(fields: [flightId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "AuditEvent_flightId_fkey", index: "AuditEvent_flightId_createdAt_idx")
+    flightPhoto                 FlightPhoto?                 @relation(fields: [flightPhotoId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "AuditEvent_flightPhotoId_fkey")
+    invoice                     Invoice?                     @relation(fields: [invoiceId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "AuditEvent_invoiceId_fkey")
+    location                    Location?                    @relation(name: "AuditEvent_locationId_fkey", fields: [locationId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "AuditEvent_locationId_fkey")
+    medicalNote                 CatMedicalNote?              @relation(fields: [medicalNoteId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "AuditEvent_medicalNoteId_fkey")
+    organization                Organization?                @relation(fields: [organizationId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "AuditEvent_organizationId_fkey")
+    parasiteTreatment           ParasiteTreatment?           @relation(fields: [parasiteTreatmentId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "AuditEvent_parasiteTreatmentId_fkey")
+    photo                       CatPhoto?                    @relation(fields: [photoId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "AuditEvent_photoId_fkey", index: false)
+    relatedLocation             Location?                    @relation(name: "AuditEvent_relatedLocationId_fkey", fields: [relatedLocationId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "AuditEvent_relatedLocationId_fkey")
+    relatedUser                 User?                        @relation(name: "AuditEvent_relatedUserId_fkey", fields: [relatedUserId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "AuditEvent_relatedUserId_fkey", index: false)
+    tag                         CatTag?                      @relation(fields: [tagId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "AuditEvent_tagId_fkey")
+    task                        CatTask?                     @relation(fields: [taskId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "AuditEvent_taskId_fkey")
+    treatment                   CatTreatment?                @relation(fields: [treatmentId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "AuditEvent_treatmentId_fkey", index: false)
+    vaccination                 Vaccination?                 @relation(fields: [vaccinationId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "AuditEvent_vaccinationId_fkey")
+    vetClinic                   VetClinic?                   @relation(fields: [vetClinicId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "AuditEvent_vetClinicId_fkey")
+    weight                      CatWeight?                   @relation(fields: [weightId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "AuditEvent_weightId_fkey")
+
+    @@index([actorUserId], map: "AuditEvent_actorUserId_idx")
+    @@index([catId, occurredAt], map: "AuditEvent_catId_occurredAt_idx")
+    @@index([catTransactionId], map: "AuditEvent_catTransactionId_idx")
+    @@index([createdAt], map: "AuditEvent_createdAt_idx")
+    @@index([eventType], map: "AuditEvent_eventType_idx")
+    @@index([flightId, createdAt], map: "AuditEvent_flightId_createdAt_idx")
+    @@index([flightPhotoId], map: "AuditEvent_flightPhotoId_idx")
+    @@index([invoiceId], map: "AuditEvent_invoiceId_idx")
+    @@index([isTest], map: "AuditEvent_isTest_idx")
+    @@index([locationId], map: "AuditEvent_locationId_idx")
+    @@index([medicalNoteId], map: "AuditEvent_medicalNoteId_idx")
+    @@index([organizationId], map: "AuditEvent_organizationId_idx")
+    @@index([parasiteTreatmentId], map: "AuditEvent_parasiteTreatmentId_idx")
+    @@index([relatedLocationId], map: "AuditEvent_relatedLocationId_idx")
+    @@index([tagId], map: "AuditEvent_tagId_idx")
+    @@index([taskId], map: "AuditEvent_taskId_idx")
+    @@index([vaccinationId], map: "AuditEvent_vaccinationId_idx")
+    @@index([vetClinicId], map: "AuditEvent_vetClinicId_idx")
+    @@index([weightId], map: "AuditEvent_weightId_idx")
+  }
+
+  model CatFavorite {
+    userId    String
+    catId     String
+    createdAt DateTime(storage: timestamp) @default(now())
+    cat       Cat                          @relation(fields: [catId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "CatFavorite_catId_fkey")
+    user      User                         @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "CatFavorite_userId_fkey", index: "CatFavorite_pkey")
+
+    @@id([userId, catId], map: "CatFavorite_pkey")
+    @@index([catId], map: "CatFavorite_catId_idx")
+  }
+
+  model CatTagOnCat {
+    catId     String
+    tagId     String
+    deletedAt DateTime(storage: timestamp)?
+    version   Int                           @default(0)
+    cat       Cat                           @relation(fields: [catId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "CatTagOnCat_catId_fkey", index: "CatTagOnCat_pkey")
+    tag       CatTag                        @relation(fields: [tagId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "CatTagOnCat_tagId_fkey")
+
+    @@id([catId, tagId], map: "CatTagOnCat_pkey")
+    @@index([deletedAt], map: "CatTagOnCat_deletedAt_idx")
+    @@index([tagId], map: "CatTagOnCat_tagId_idx")
+  }
+
+  model CatTaskReceiver {
+    taskId    String
+    userId    String
+    deletedAt DateTime(storage: timestamp)?
+    version   Int                           @default(0)
+    task      CatTask                       @relation(fields: [taskId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "CatTaskReceiver_taskId_fkey", index: "CatTaskReceiver_pkey")
+    user      User                          @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "CatTaskReceiver_userId_fkey")
+
+    @@id([taskId, userId], map: "CatTaskReceiver_pkey")
+    @@index([deletedAt], map: "CatTaskReceiver_deletedAt_idx")
+    @@index([userId], map: "CatTaskReceiver_userId_idx")
+  }
+
+  model CatTreatmentAdministration {
+    treatmentId     String
+    administeredOn  Date
+    doseNumber      Int
+    checkedByUserId String
+    deletedAt       DateTime(storage: timestamp)?
+    version         Int                           @default(0)
+    createdAt       DateTime(storage: timestamp)  @default(now())
+    checkedByUser   User                          @relation(fields: [checkedByUserId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "CatTreatmentAdministration_checkedByUserId_fkey")
+    treatment       CatTreatment                  @relation(fields: [treatmentId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "CatTreatmentAdministration_treatmentId_fkey", index: "CatTreatmentAdministration_pkey")
+
+    @@id([treatmentId, administeredOn, doseNumber], map: "CatTreatmentAdministration_pkey")
+    @@index([checkedByUserId], map: "CatTreatmentAdministration_checkedByUserId_idx")
+    @@index([deletedAt], map: "CatTreatmentAdministration_deletedAt_idx")
+    @@index([treatmentId, administeredOn], map: "CatTreatmentAdministration_treatmentId_administeredOn_idx")
+  }
+
+  model LocationOwner {
+    locationId String
+    userId     String
+    location   Location @relation(fields: [locationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "LocationOwner_locationId_fkey", index: "LocationOwner_pkey")
+    user       User     @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "LocationOwner_userId_fkey")
+
+    @@id([locationId, userId], map: "LocationOwner_pkey")
+    @@index([userId], map: "LocationOwner_userId_idx")
+  }
+
+  model PushSubscription {
+    id        String                       @id(map: "PushSubscription_pkey") @onCreate(cuid(2))
+    userId    String
+    endpoint  String
+    p256dh    String
+    auth      String
+    createdAt DateTime(storage: timestamp) @default(now())
+    updatedAt DateTime(storage: timestamp) @onCreate(now()) @onUpdate(now())
+    user      User                         @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "PushSubscription_userId_fkey")
+
+    @@index([endpoint], map: "PushSubscription_endpoint_key", unique: true)
+    @@index([userId], map: "PushSubscription_userId_idx")
+  }
+
+  model RefreshToken {
+    id         String                        @id(map: "RefreshToken_pkey") @onCreate(cuid(2))
+    userId     String
+    tokenHash  String
+    expiresAt  DateTime(storage: timestamp)
+    consumedAt DateTime(storage: timestamp)?
+    createdAt  DateTime(storage: timestamp)  @default(now())
+    user       User                          @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "RefreshToken_userId_fkey")
+
+    @@index([expiresAt], map: "RefreshToken_expiresAt_idx")
+    @@index([tokenHash], map: "RefreshToken_tokenHash_key", unique: true)
+    @@index([userId], map: "RefreshToken_userId_idx")
+  }
+
+  model TaskNotification {
+    id          String                        @id(map: "TaskNotification_pkey") @onCreate(cuid(2))
+    taskId      String?
+    userId      String
+    deletedAt   DateTime(storage: timestamp)?
+    version     Int                           @default(0)
+    createdAt   DateTime(storage: timestamp)  @default(now())
+    treatmentId String?
+    task        CatTask?                      @relation(fields: [taskId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "TaskNotification_taskId_fkey", index: "TaskNotification_taskId_userId_key")
+    treatment   CatTreatment?                 @relation(fields: [treatmentId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "TaskNotification_treatmentId_fkey", index: "TaskNotification_treatmentId_userId_key")
+    user        User                          @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "TaskNotification_userId_fkey", index: "TaskNotification_userId_createdAt_idx")
+
+    @@index([deletedAt], map: "TaskNotification_deletedAt_idx")
+    @@index([taskId, userId], map: "TaskNotification_taskId_userId_key", unique: true)
+    @@index([treatmentId, userId], map: "TaskNotification_treatmentId_userId_key", unique: true)
+    @@index([userId, createdAt], map: "TaskNotification_userId_createdAt_idx")
+    @@check(expression: sql`((("taskId" IS NOT NULL) AND ("treatmentId" IS NULL)) OR (("taskId" IS NULL) AND ("treatmentId" IS NOT NULL)))`, map: "TaskNotification_exactly_one_target_check")
+  }
+
+  extension citext {
+  }
+
+  native_enum CatAdopterCountry {
+    UK = "UK"
+    EU = "EU"
+    CY = "CY"
+    DE = "DE"
+    CH = "CH"
+  }
+
+  native_enum CatIntakeSource {
+    SHELTER_VOLUNTEER = "SHELTER_VOLUNTEER"
+    OWNER_SURRENDER = "OWNER_SURRENDER"
+    RESCUE_REQUEST = "RESCUE_REQUEST"
+    VET_CLINIC = "VET_CLINIC"
+    RESCUE_ORGANISATION = "RESCUE_ORGANISATION"
+    OTHER = "OTHER"
+    FIRST_CONFISCATION = "FIRST_CONFISCATION"
+    SECOND_CONFISCATION = "SECOND_CONFISCATION"
+    ZOI = "ZOI"
+  }
+
+  native_enum CatSex {
+    FEMALE = "FEMALE"
+    MALE = "MALE"
+    UNKNOWN = "UNKNOWN"
+  }
+
+  native_enum LocationStatus {
+    ACTIVE = "ACTIVE"
+    INACTIVE = "INACTIVE"
+    ARCHIVED = "ARCHIVED"
+  }
+
+  native_enum ParasiteTreatmentType {
+    FLEAS_TICKS = "FLEAS_TICKS"
+    DEWORMING = "DEWORMING"
+    COMBINED = "COMBINED"
+    OTHER = "OTHER"
+  }
+
+  native_enum SterilizationStatus {
+    STERILIZED = "STERILIZED"
+    NOT_STERILIZED = "NOT_STERILIZED"
+    UNKNOWN = "UNKNOWN"
+  }
+
+  native_enum UserRole {
+    ADMIN = "ADMIN"
+    STAFF = "STAFF"
+    OWNER = "OWNER"
+    VIEWER = "VIEWER"
+  }
+
+  native_enum UserStatus {
+    ACTIVE = "ACTIVE"
+    INACTIVE = "INACTIVE"
+  }
+
+  native_enum VaccinationType {
+    CORE = "CORE"
+    RABIES = "RABIES"
+    OTHER = "OTHER"
+  }
+}

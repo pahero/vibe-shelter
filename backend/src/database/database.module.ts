@@ -5,11 +5,19 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { ConfigModule, ConfigService, ConfigType } from "@nestjs/config";
 import databaseConfig from "../config/database.config";
 import { S3Client } from "@aws-sdk/client-s3";
+import { RealPrisma8Service } from "./prisma8.service";
 
 @Module({
   imports: [ConfigModule.forFeature(databaseConfig)],
   providers: [
     PrismaService,
+    {
+      provide: RealPrisma8Service,
+      inject: [databaseConfig.KEY],
+      useFactory: (dbConfig: ConfigType<typeof databaseConfig>) => {
+        return new RealPrisma8Service(dbConfig.url!);
+      },
+    },
     {
       provide: PrismaClient,
       inject: [databaseConfig.KEY],
@@ -55,6 +63,6 @@ import { S3Client } from "@aws-sdk/client-s3";
       },
     },
   ],
-  exports: [PrismaService, PrismaClient, S3Client],
+  exports: [PrismaService, PrismaClient, RealPrisma8Service, S3Client],
 })
 export class DatabaseModule {}

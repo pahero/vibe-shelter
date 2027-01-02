@@ -1,14 +1,13 @@
 import { NotFoundException } from "@nestjs/common";
-import { PrismaService } from "../database/prisma.service";
-import { runInTestTransaction } from "../test-utils/test-db";
+import { createTestTransaction } from "../test-utils/test-db";
 import { GetVetClinicHandler } from "./get-vet-clinic.handler";
 
 describe("GetVetClinicHandler", () => {
   it("returns an active clinic", async () => {
-    await runInTestTransaction(async (tx) => {
-      const clinic = await tx.vetClinic.create({ data: { name: "Clinic" } });
+    await createTestTransaction(async (tx) => {
+      const clinic = await tx.db.orm.public.VetClinic.create({ name: "Clinic" });
       await expect(
-        new GetVetClinicHandler(tx as PrismaService).handle({
+        new GetVetClinicHandler(tx).handle({
           id: clinic.id,
           isTest: false,
         }),
@@ -17,12 +16,15 @@ describe("GetVetClinicHandler", () => {
   });
 
   it("hides another partition", async () => {
-    await runInTestTransaction(async (tx) => {
-      const clinic = await tx.vetClinic.create({ data: { name: "Clinic" } });
+    await createTestTransaction(async (tx) => {
+      const clinic = await tx.db.orm.public.VetClinic.create({
+        name: "Clinic",
+        isTest: true,
+      });
       await expect(
-        new GetVetClinicHandler(tx as PrismaService).handle({
+        new GetVetClinicHandler(tx).handle({
           id: clinic.id,
-          isTest: true,
+          isTest: false,
         }),
       ).rejects.toThrow(NotFoundException);
     });
