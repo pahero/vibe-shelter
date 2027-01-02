@@ -40,19 +40,25 @@ export default async function globalSetup(): Promise<void> {
   });
 
   const backendRoot = path.resolve(__dirname, "..", "..");
-  const promiseA = execAsync("npx prisma migrate deploy", {
-    cwd: backendRoot,
-    env: {
-      ...process.env,
-      DATABASE_URL: unitTestsDatabaseUrl,
+  const promiseA = execAsync(
+    "node node_modules/@prisma/prisma7/build/index.js migrate deploy --config prisma7.config.ts",
+    {
+      cwd: backendRoot,
+      env: {
+        ...process.env,
+        DATABASE_URL: unitTestsDatabaseUrl,
+      },
     },
-  });
-  const promiseB = execAsync("npx prisma migrate deploy", {
-    cwd: backendRoot,
-    env: {
-      ...process.env,
-      DATABASE_URL: integrationTestsDatabaseUrl,
+  );
+  const promiseB = execAsync(
+    "node node_modules/@prisma/prisma7/build/index.js migrate deploy --config prisma7.config.ts",
+    {
+      cwd: backendRoot,
+      env: {
+        ...process.env,
+        DATABASE_URL: integrationTestsDatabaseUrl,
+      },
     },
-  });
+  );
   await Promise.all([promiseA, promiseB]);
 }

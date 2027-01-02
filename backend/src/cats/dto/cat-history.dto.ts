@@ -14,6 +14,14 @@ export type CatEventDto = CatHistoryEventDto & {
   catNameNumber: number;
 };
 
+export type CatTransactionEventDto = CatEventDto & {
+  catTransaction: { id: string; description: string; deleted: boolean } | null;
+};
+
+export type InvoiceEventDto = CatHistoryEventDto & {
+  invoice: { id: string; fileName: string; deleted: boolean } | null;
+};
+
 export type CatFileEventDto = CatEventDto & {
   fileId: string;
   fileUrl: string | null;
@@ -94,6 +102,8 @@ export type FlightPhotoAuditEventDto = FlightAuditEventDto & {
 export type CatHistoryResponseDto = {
   data: (
     | CatEventDto
+    | CatTransactionEventDto
+    | InvoiceEventDto
     | CatFileEventDto
     | CatWeightEventDto
     | CatTagEventDto

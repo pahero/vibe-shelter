@@ -14,6 +14,49 @@ async function authenticateAsStaff(page: Page) {
 }
 
 test.describe("cats UI", () => {
+  test("transactions section is visible only to admins and is accessible from the menu", async ({
+    page,
+  }) => {
+    const { adminTestUser, staffTestUser } = getTestEnv();
+    await loginViaApi(page, adminTestUser.email, adminTestUser.password);
+    const location = await createLocationViaApi(
+      page,
+      uniqueName("Transaction location"),
+    );
+    const cat = await createCatViaApi(page, {
+      name: uniqueName("Transactions"),
+      locationId: location.id,
+    });
+    await page.goto(`/cats/${cat.id}`);
+    await page.getByRole("button", { name: "More sections" }).click();
+    const response = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname ===
+          `/api/cats/${cat.id}/transactions` &&
+        response.request().method() === "GET",
+    );
+    await page
+      .getByRole("button", { name: "Transactions", exact: true })
+      .click();
+    expect((await response).status()).toBe(200);
+    await expect(
+      page.getByRole("heading", { name: "Transactions", exact: true }),
+    ).toBeVisible();
+    await expect(page.getByText("No transactions for this cat.")).toBeVisible();
+    await expect(page.getByText("No debt")).toBeVisible();
+
+    await page.context().clearCookies();
+    await loginViaApi(page, staffTestUser.email, staffTestUser.password);
+    await page.goto(`/cats/${cat.id}#transactions`);
+    await page.reload();
+    await page.getByRole("button", { name: "More sections" }).click();
+    await expect(
+      page.getByRole("button", { name: "Transactions", exact: true }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("heading", { name: "Transactions", exact: true }),
+    ).toHaveCount(0);
+  });
   test("Trello card import is restricted to owners", async ({ page }) => {
     await authenticateAsStaff(page);
     const response = await page.request.post(

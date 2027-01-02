@@ -1,8 +1,10 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
 import { PrismaService } from "../../database/prisma.service";
 import { runInNewTransaction } from "../../database/helpers";
 import { CatPhotoUrlService } from "../cat-photo-url.service";
@@ -24,6 +26,8 @@ export class PermanentlyDeleteCatsHandler {
       );
 
     const keys = await runInNewTransaction(this.prisma, async (tx) => {
+      // Serialize the transaction check with imports that are linking these cats.
+      await tx.$queryRaw`SELECT "id" FROM "Cat" WHERE "id" IN (${Prisma.join(catIds)}) ORDER BY "id" FOR UPDATE`;
       const cats = await tx.cat.findMany({
         where: { id: { in: catIds } },
         select: {
@@ -36,6 +40,16 @@ export class PermanentlyDeleteCatsHandler {
         const found = new Set(cats.map((cat) => cat.id));
         throw new NotFoundException(
           `Cat IDs not found: ${catIds.filter((id) => !found.has(id)).join(", ")}`,
+        );
+      }
+
+      const transaction = await tx.catTransaction.findFirst({
+        where: { catId: { in: catIds } },
+        select: { id: true },
+      });
+      if (transaction) {
+        throw new ConflictException(
+          "Cats with account transactions cannot be permanently deleted",
         );
       }
 

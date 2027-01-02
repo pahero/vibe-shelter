@@ -81,6 +81,41 @@ describe("CatHistory", () => {
     ).toBe("Flight CY123 · Flight created");
   });
 
+  it("labels a linked cat transaction using its description", () => {
+    expect(
+      auditEventLabel({
+        ...event,
+        eventType: "cat_transaction_created",
+        catTransaction: {
+          id: "transaction-1",
+          description: "Consultation",
+          deleted: false,
+        },
+      }),
+    ).toBe("Transaction Consultation created");
+  });
+
+  it("labels restored invoices and transactions", () => {
+    expect(
+      auditEventLabel({
+        ...event,
+        eventType: "invoice_restored",
+        invoice: { id: "invoice-1", fileName: "invoice.pdf", deleted: false },
+      }),
+    ).toBe("Invoice invoice.pdf restored");
+    expect(
+      auditEventLabel({
+        ...event,
+        eventType: "cat_transaction_restored",
+        catTransaction: {
+          id: "transaction-1",
+          description: "Consultation",
+          deleted: false,
+        },
+      }),
+    ).toBe("Transaction Consultation restored");
+  });
+
   it.each([
     ["preparation_fee_price_changed", "Preparation fee price changed"],
     ["preparation_fee_paid_changed", "Preparation fee paid changed"],

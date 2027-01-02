@@ -1,7 +1,7 @@
 // prisma/schema.prisma
 generator client {
   provider        = "prisma-client-js"
-  previewFeatures = ["postgresqlExtensions"]
+  previewFeatures = ["postgresqlExtensions", "partialIndexes"]
 }
 
 datasource db {
@@ -46,6 +46,7 @@ model User {
   pushSubscriptions               PushSubscription[]
   favoriteCats                    CatFavorite[]
   responsibleOrganizations        Organization[]
+  createdCatTransactions          CatTransaction[]
 
   @@index([status])
   @@index([role])
@@ -54,33 +55,37 @@ model User {
 }
 
 model Organization {
-  id                String   @id @default(cuid())
+  id                String           @id @default(cuid())
   name              String
   responsibleUserId String
-  responsibleUser   User     @relation(fields: [responsibleUserId], references: [id], onDelete: Restrict)
-  isTest            Boolean  @default(false)
+  responsibleUser   User             @relation(fields: [responsibleUserId], references: [id], onDelete: Restrict)
+  isTest            Boolean          @default(false)
   deletedAt         DateTime?
-  version           Int      @default(0)
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
+  version           Int              @default(0)
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
   auditEvents       AuditEvent[]
+  invoices          Invoice[]
+  catTransactions   CatTransaction[]
 
   @@index([responsibleUserId])
   @@index([isTest, deletedAt])
 }
 
 model VetClinic {
-  id        String   @id @default(cuid())
-  name      String
-  email     String?
-  phone     String?
-  address   String?
-  isTest    Boolean  @default(false)
-  deletedAt DateTime?
-  version   Int      @default(0)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  auditEvents AuditEvent[]
+  id              String           @id @default(cuid())
+  name            String
+  email           String?
+  phone           String?
+  address         String?
+  isTest          Boolean          @default(false)
+  deletedAt       DateTime?
+  version         Int              @default(0)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  auditEvents     AuditEvent[]
+  invoices        Invoice[]
+  catTransactions CatTransaction[]
 
   @@index([isTest, deletedAt])
 }
@@ -266,6 +271,7 @@ model Cat {
   parasiteTreatments    ParasiteTreatment[]
   flightAssignments     FlightCatAssignment[]
   favorites             CatFavorite[]
+  transactions          CatTransaction[]
 
   @@unique([name, nameNumber, isTest])
   @@index([createdByUserId])
@@ -276,6 +282,58 @@ model Cat {
   @@index([archivingReasonId])
   @@index([name])
   @@index([intakeDate])
+}
+
+model Invoice {
+  id              String           @id @default(cuid())
+  vetClinicId     String
+  vetClinic       VetClinic        @relation(fields: [vetClinicId], references: [id], onDelete: Restrict)
+  organizationId  String
+  organization    Organization     @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  pdfHash         String
+  pdfKey          String           @unique
+  fileName        String
+  currency        String           @default("EUR") @db.Char(3)
+  isTest          Boolean          @default(false)
+  createdAt       DateTime         @default(now())
+  deletedAt       DateTime?
+  version         Int              @default(0)
+  catTransactions CatTransaction[]
+  auditEvents     AuditEvent[]
+
+  @@unique([isTest, pdfHash], where: { deletedAt: null })
+  @@index([vetClinicId])
+  @@index([organizationId])
+}
+
+model CatTransaction {
+  id             String       @id @default(cuid())
+  invoiceId      String?
+  invoice        Invoice?     @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  catId          String
+  cat            Cat          @relation(fields: [catId], references: [id], onDelete: Restrict)
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  vetClinicId    String
+  vetClinic      VetClinic    @relation(fields: [vetClinicId], references: [id], onDelete: Restrict)
+  createdById    String       @map("created_by_id")
+  createdBy      User         @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  description    String
+  quantity       Decimal      @db.Decimal(12, 3)
+  unitPrice      Decimal      @db.Decimal(12, 2)
+  total          Decimal      @db.Decimal(12, 2)
+  createdAt      DateTime     @default(now())
+  deletedAt      DateTime?
+  version        Int          @default(0)
+  auditEvents    AuditEvent[]
+
+  @@index([invoiceId])
+  @@index([catId])
+  @@index([catId, deletedAt, createdAt, id], map: "cat_transactions_cat_active_order_idx")
+  @@index([organizationId])
+  @@index([vetClinicId])
+  @@index([createdById])
+  @@map("cat_transactions")
 }
 
 model CatFavorite {
@@ -501,6 +559,10 @@ model FlightCatAssignment {
 }
 
 model AuditEvent {
+  invoiceId                   String?
+  invoice                     Invoice?             @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+  catTransactionId            String?
+  catTransaction              CatTransaction?      @relation(fields: [catTransactionId], references: [id], onDelete: SetNull)
   id                          String               @id @default(cuid())
   organizationId              String?
   organization                Organization?        @relation(fields: [organizationId], references: [id], onDelete: SetNull)
@@ -554,6 +616,8 @@ model AuditEvent {
   @@index([catId, occurredAt])
   @@index([organizationId])
   @@index([vetClinicId])
+  @@index([invoiceId])
+  @@index([catTransactionId])
   @@index([flightId, createdAt])
   @@index([locationId])
   @@index([relatedLocationId])

@@ -1,10 +1,9 @@
 import {
   BadGatewayException,
-  BadRequestException,
   Injectable,
   ServiceUnavailableException,
 } from "@nestjs/common";
-import { PDFDocument } from "pdf-lib";
+import { validateInvoicePdf } from "./invoice-pdf";
 
 type Position = {
   description: string;
@@ -18,20 +17,7 @@ export class InvoiceRecognitionHandler {
   async handle(file: { buffer: Buffer } | undefined): Promise<{
     positions: Position[];
   }> {
-    if (!file || file.buffer.subarray(0, 5).toString() !== "%PDF-") {
-      throw new BadRequestException("Please upload a valid PDF file");
-    }
-
-    let pageCount: number;
-    try {
-      const document = await PDFDocument.load(file.buffer);
-      pageCount = document.getPageCount();
-    } catch {
-      throw new BadRequestException("Unable to read this PDF");
-    }
-    if (pageCount < 1 || pageCount > 20) {
-      throw new BadRequestException("PDF must have between 1 and 20 pages");
-    }
+    const pdf = await validateInvoicePdf(file);
     const apiKey = process.env.OPENROUTER_API_KEY;
     const model = process.env.OPENROUTER_MODEL;
     if (!apiKey || !model) {
@@ -71,7 +57,7 @@ export class InvoiceRecognitionHandler {
                     type: "file",
                     file: {
                       filename: "invoice.pdf",
-                      file_data: `data:application/pdf;base64,${file.buffer.toString("base64")}`,
+                      file_data: `data:application/pdf;base64,${pdf.toString("base64")}`,
                     },
                   },
                 ],

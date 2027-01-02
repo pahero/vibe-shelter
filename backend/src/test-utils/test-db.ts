@@ -8,6 +8,10 @@ import {
   ListObjectsV2Command,
   S3Client,
 } from "@aws-sdk/client-s3";
+import { RealPrisma8Service } from "@/database/prisma8.service";
+import { TransactedPrisma8Service } from "./transactedPrisma8Service";
+
+const PRISMA8_ROLLBACK_MESSAGE = "Prisma 8 test transaction rollback";
 
 function getTestDatabase(): PrismaClient {
   const databaseUrl = getUnitTestDatabaseUrl();
@@ -75,5 +79,25 @@ export async function runInTestTransaction(
     }
   } finally {
     await testConnection.$disconnect();
+  }
+}
+
+export async function createTestTransaction(
+  fn: (
+    tx: TransactedPrisma8Service,
+  ) => Promise<void>,
+): Promise<void> {
+  const realService = new RealPrisma8Service(getUnitTestDatabaseUrl());
+  try {
+    await realService.db.transaction(async (tx) => {
+      await fn(new TransactedPrisma8Service(tx));
+      throw new Error(PRISMA8_ROLLBACK_MESSAGE);
+    });
+  } catch (error) {
+    if (!(error instanceof Error && error.message === PRISMA8_ROLLBACK_MESSAGE)) {
+      throw error;
+    }
+  } finally {
+    await realService.onModuleDestroy();
   }
 }
